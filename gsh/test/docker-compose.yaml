@@ -1,0 +1,29 @@
+name: my-golang-gsh
+
+services:
+  # Test host for testing the Go application
+  host1:
+    image: my-go-doo-host:latest
+    build:
+      context: .
+      dockerfile: testhost/Dockerfile
+    ports:
+      - "2222:22"
+#    environment:
+#      - GO_ENV=production
+#    volumes:
+#      - ./src:/app/src
+#    networks:
+#      - my_network:
+#    container_name: my-go-host-container
+    tty: true
+
+  # Reposilite instance
+  # https://hub.docker.com/r/dzikoysk/reposilite
+  # https://reposilite.com/guide/repositories
+  repo:
+    image: dzikoysk/reposilite:3.5.26
+    ports:
+      - 8222:8080
+    environment:
+      - REPOSILITE_OPTS=--token admin:admin

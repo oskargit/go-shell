@@ -1,0 +1,146 @@
+package views
+
+import (
+	"gsh/common"
+
+	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
+)
+
+func CreateModal(form tview.Primitive, width, height int) tview.Primitive {
+	return tview.NewFlex().
+		AddItem(nil, 0, 1, false).
+		AddItem(tview.NewFlex().SetDirection(tview.FlexRow).
+			AddItem(nil, 0, 1, false).
+			AddItem(form, height, 1, true).
+			AddItem(nil, 0, 1, false), width, 1, true).
+		AddItem(nil, 0, 1, false)
+}
+
+func Contains(arr []string, item string) bool {
+	for _, v := range arr {
+		if v == item {
+			return true
+		}
+	}
+	return false
+}
+
+func CreateView(title string, table *tview.Table, width, height int) common.DoView {
+	var doView common.DoView
+	doView.View = CreateModal(table, width, height)
+	doView.Title = title
+	doView.Table = table
+	table.SetBorder(true).SetTitle(title)
+	return doView
+}
+
+func CreateViewWithForm(title string, form *tview.Form, width, height int) common.DoView {
+	var doView common.DoView
+	doView.View = CreateModal(form, width, height)
+	doView.Title = title
+	doView.Table = nil
+	doView.Form = form
+	form.SetBorder(true).SetTitle(title)
+	return doView
+}
+
+func collapseNode(node *tview.TreeNode) {
+	node.Collapse()
+	node.SetExpanded(false)
+}
+
+func isFolder(node *tview.TreeNode) bool {
+	if node.GetColor() == tview.Styles.SecondaryTextColor {
+		return true
+	}
+	return false
+}
+
+func addLabelLine(form *tview.Form, name string, fieldWidth int, value string) *tview.Form {
+	form.AddInputField(name, value, fieldWidth, nil, nil)
+	form.GetFormItem(form.GetFormItemCount()-1).
+		SetFormAttributes(fieldWidth, tview.Styles.PrimitiveBackgroundColor, tview.Styles.PrimitiveBackgroundColor, tview.Styles.PrimaryTextColor, tview.Styles.PrimitiveBackgroundColor).
+		SetDisabled(true)
+	return form
+}
+
+func addLabelArea(form *tview.Form, name string, fieldWidth int, fieldHeight int, value string) *tview.Form {
+	form.AddTextView(name, value, fieldWidth, fieldHeight, true, false)
+	form.GetFormItem(form.GetFormItemCount()-1).
+		SetFormAttributes(fieldWidth, tview.Styles.PrimitiveBackgroundColor, tview.Styles.PrimitiveBackgroundColor, tview.Styles.PrimaryTextColor, tview.Styles.PrimitiveBackgroundColor).
+		SetDisabled(true)
+	return form
+}
+
+func GetWidthFromForm(form *tview.Form, minLabelWidth, minValueWidth int) int {
+	maxLabelWidth := minLabelWidth
+	maxValueWidth := minValueWidth
+	for i := 0; i < form.GetFormItemCount(); i++ {
+		width := len(form.GetFormItem(i).GetLabel())
+		if width > maxLabelWidth {
+			maxLabelWidth = width
+		}
+		width = len(form.GetFormItem(i).(*tview.InputField).GetText())
+		if width > maxValueWidth {
+			maxValueWidth = width
+		}
+	}
+	return maxLabelWidth + maxValueWidth
+}
+
+// ShowYesNoDialog displays a centered modal with a message and Yes/No buttons.
+// - app: the tview application
+// - root: the current root primitive to restore after closing
+// - title: modal title
+// - message: message shown to the user
+// - onYes / onNo: callbacks (may be nil)
+func ShowYesNoDialog(app *tview.Application, doViewParent *common.DoView, title, message string, onYes, onNo func()) {
+	// Message area
+	txt := tview.NewTextView().
+		SetTextAlign(tview.AlignLeft).
+		SetText(message).
+		SetDynamicColors(true)
+
+	// Form with Yes / No
+	form := tview.NewForm().
+		AddButton("Yes", func() {
+			if onYes != nil {
+				onYes()
+			}
+			app.SetRoot(doViewParent.View, true).SetFocus(doViewParent.Table)
+		}).
+		AddButton("No", func() {
+			if onNo != nil {
+				onNo()
+			}
+			app.SetRoot(doViewParent.View, true).SetFocus(doViewParent.Table)
+		}).
+		SetButtonsAlign(tview.AlignCenter)
+
+	// Layout: message above the buttons
+	form.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		if event.Key() == tcell.KeyEscape && onNo != nil {
+			onNo()
+		}
+		return event
+	})
+	flex := tview.NewFlex().SetDirection(tview.FlexRow).
+		AddItem(txt, 0, 1, false).
+		AddItem(form, 3, 0, true)
+
+	// Wrap in a modal (uses existing CreateModal helper from the project)
+	modal := CreateModal(flex, 60, 7)
+	flex.SetBorder(true).SetTitle(title)
+	pages := tview.NewPages().
+		AddPage("background", doViewParent.View, true, true).
+		AddPage("modal", modal, true, true)
+
+	// Show modal
+	// If your app is already running, use SetRoot(...) and return; Run() will block if called here.
+	// This project often calls SetRoot(...).Run() for modal flows; use SetRoot when the app loop is active.
+	if err := app.SetRoot(pages, true).Run(); err != nil {
+		// fallback: just set doViewParent and focus
+		app.SetRoot(pages, true).SetFocus(form)
+	}
+}

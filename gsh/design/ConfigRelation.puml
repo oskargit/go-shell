@@ -1,0 +1,32 @@
+@startyaml
+version: "1.0"
+runrimeEnv:
+    osName: "Linux"
+    apps:
+	- curl:
+	    path: "/xx/yy"
+	    enabled: true
+	- ssh:
+	    path: "/xx/zz"
+	    enabled: true
+hosts:
+    - id: "123"
+      name: "lion"
+      group: "default"
+      description: "My group"
+      user: "root"
+      sudoer: "johndoe"
+      command: "/bin/bash"
+      preCommand: "tsh"
+      environment: "default"
+remoteEnv:
+    - default:
+        commands:
+        - connect: "ssh -p 22"
+        - preCommand: "tsh"
+        scripts:
+         - install: "/some/path/my_install.sh"
+         - startup: "/some/path/my_startup.sh",
+         - shutdown: "/some/path/my_shutdown.sh",
+         - reconfigue: "/some/path/my_reconfigue.sh"
+@endyaml
