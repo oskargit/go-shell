@@ -46,13 +46,6 @@ func FindNextId() int {
 	return nextHostId
 }
 
-func AddHost(host *HostItem) *HostItem {
-	host.Id = FindNextId()
-	//	host.Id = common.HashTwoStrings(host.Group.Name, host.Name)
-	host.Group.Hosts = append(host.Group.Hosts, host)
-	return host
-}
-
 func DeleteHost(hostToDelete *HostItem) {
 	group := hostToDelete.Group
 	for i, host := range group.Hosts {
@@ -147,7 +140,7 @@ func GetHostGroupNamesFromPath(path string) string {
 func unmarshalHostGroup(fileName string, byteValue []byte) *HostGroup {
 	var hostGroup HostGroup
 	if err := json.Unmarshal(byteValue, &hostGroup); err != nil {
-		log.Fatal(err)
+		log.Fatal("Error when parsing JSON file for group ", fileName, "\nRoot cause is: ", err)
 	}
 	hostGroup.Name = fileName
 	sort.Slice(hostGroup.Hosts, func(i, j int) bool {
@@ -211,8 +204,22 @@ func UpdateHostGroup(hostGroupId string, host *HostItem) {
 	}
 }
 
-func (hostGroup *HostGroup) AddHost(host *HostItem) {
-	hostGroup.Hosts = append(hostGroup.Hosts, host)
+func (hostGroup *HostGroup) AddHost(hostItem *HostItem) {
+	if !hostGroup.ContainsHost(hostItem) {
+		hostGroup.Hosts = append(hostGroup.Hosts, hostItem)
+	}
+	if hostItem.Group == nil || hostItem.Group != hostGroup {
+		hostItem.Group = hostGroup
+	}
+}
+
+func (hostGroup *HostGroup) ContainsHost(hostItem *HostItem) bool {
+	for _, host := range hostGroup.Hosts {
+		if host.Id == hostItem.Id {
+			return true
+		}
+	}
+	return false
 }
 
 func (hostGroup *HostGroup) RemoveHost(hostToRemove *HostItem) {

@@ -30,42 +30,42 @@ func main() {
 				command.CreateCommand(command.CMD_SSH_KEY, true, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
 					command.CreateCommand(command.CMD_EXECUTE, false, nil, executeSshConfCommand, nil),
 				}),
-				command.CreateCommand(command.OBJ_GROUP, true, views.GetSelectHostGroupViewForExport, nil, []*command.CommandInfo{
-					command.CreateCommand(command.CMD_EXECUTE, false, nil, executeExportGroupCommand, nil),
-				}),
+				//command.CreateCommand(command.OBJ_GROUP, true, views.GetSelectHostGroupViewForExport, nil, []*command.CommandInfo{
+				//	command.CreateCommand(command.CMD_EXECUTE, false, nil, executeExportGroupCommand, nil),
+				//}),
 			}),
-			command.CreateCommand(command.CMD_IMPORT, false, views.GetSubMenu, nil, []*command.CommandInfo{
-				command.CreateCommand(command.CMD_FILE, true, views.GetHostItemViewForImport, nil, []*command.CommandInfo{
-					command.CreateCommand(command.CMD_HOST, true, views.GetSelectFilesView, nil, []*command.CommandInfo{
-						command.CreateCommand(command.CMD_EXECUTE, false, nil, executeImportFileCommand, nil),
-					}),
-				}),
-				command.CreateCommand(command.OBJ_GROUP, true, views.GetSelectHostGroupViewForImport, nil, []*command.CommandInfo{
-					command.CreateCommand(command.CMD_EXECUTE, false, nil, executeImportGroupCommand, nil),
-				}),
-			}),
+			//command.CreateCommand(command.CMD_IMPORT, false, views.GetSubMenu, nil, []*command.CommandInfo{
+			//	command.CreateCommand(command.CMD_FILE, true, views.GetHostItemViewForImport, nil, []*command.CommandInfo{
+			//		command.CreateCommand(command.CMD_HOST, true, views.GetSelectFilesView, nil, []*command.CommandInfo{
+			//			command.CreateCommand(command.CMD_EXECUTE, false, nil, executeImportFileCommand, nil),
+			//		}),
+			//	}),
+			//	command.CreateCommand(command.OBJ_GROUP, true, views.GetSelectHostGroupViewForImport, nil, []*command.CommandInfo{
+			//		command.CreateCommand(command.CMD_EXECUTE, false, nil, executeImportGroupCommand, nil),
+			//	}),
+			//}),
 			command.CreateCommand(command.CMD_EDIT, false, views.GetSubMenu, nil, []*command.CommandInfo{
 				command.CreateCommand(command.OBJ_GROUP, false, views.GetSelectHostGroupViewAndEdit, nil, nil),
 				command.CreateCommand(command.CMD_RUNTIME, false, views.GetRuntimeConfigView, nil, nil),
 				command.CreateCommand(command.CMD_LOCATION, false, views.GetLocationConfigView, nil, nil),
 			}),
-			command.CreateCommand(command.CMD_RUN, false, views.GetSubMenu, nil,
-				[]*command.CommandInfo{
-					command.CreateCommand(command.CMD_KIT_INSTALL, true, views.CreateArtifactView, nil, []*command.CommandInfo{
-						command.CreateCommand(command.CMD_ON, true, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
-							command.CreateCommand(command.CMD_EXECUTE, false, nil, executeInstallCommand, nil),
-						}),
-					}),
-					command.CreateCommand(command.CMD_KIT_STARTUP, true, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
-						command.CreateCommand(command.CMD_EXECUTE, false, nil, executeKitStartupCommand, nil),
-					}),
-					command.CreateCommand(command.CMD_KIT_SHUTDOWN, true, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
-						command.CreateCommand(command.CMD_EXECUTE, false, nil, executeKitShutdownCommand, nil),
-					}),
-					command.CreateCommand(command.CMD_KIT_RECONFIGURE, true, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
-						command.CreateCommand(command.CMD_EXECUTE, false, nil, executeKitRefonfigureCommand, nil),
-					}),
-				}),
+			//command.CreateCommand(command.CMD_RUN, false, views.GetSubMenu, nil,
+			//	[]*command.CommandInfo{
+			//		command.CreateCommand(command.CMD_KIT_INSTALL, true, views.CreateArtifactView, nil, []*command.CommandInfo{
+			//			command.CreateCommand(command.CMD_ON, true, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
+			//				command.CreateCommand(command.CMD_EXECUTE, false, nil, executeInstallCommand, nil),
+			//			}),
+			//		}),
+			//		command.CreateCommand(command.CMD_KIT_STARTUP, true, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
+			//			command.CreateCommand(command.CMD_EXECUTE, false, nil, executeKitStartupCommand, nil),
+			//		}),
+			//		command.CreateCommand(command.CMD_KIT_SHUTDOWN, true, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
+			//			command.CreateCommand(command.CMD_EXECUTE, false, nil, executeKitShutdownCommand, nil),
+			//		}),
+			//		command.CreateCommand(command.CMD_KIT_RECONFIGURE, true, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
+			//			command.CreateCommand(command.CMD_EXECUTE, false, nil, executeKitRefonfigureCommand, nil),
+			//		}),
+			//	}),
 			command.CreateCommand(command.CMD_ABOUT, false, views.GetAbout, nil, nil),
 			command.CreateCommand(command.CMD_EXIT, false, nil, command.TerminateApp, nil),
 		})})
@@ -80,7 +80,7 @@ func main() {
 		view := commandInfo.SelectionView(commandInfo)
 		common.Application.SetRoot(view.View, true).SetFocus(view.Table).Run()
 	} else {
-		if command.GetLastCommand().SubCommands == nil && command.GetLastCommand().Value != "" {
+		if (command.GetLastCommand().SubCommands == nil || command.GetLastCommand().SubCommands[0].Command == command.CMD_EXECUTE) && command.GetLastCommand().Value != "" {
 			command.ExecuteCommand()
 		} else {
 			command.DisplayFromCommand(command.GetLastCommand())
@@ -98,6 +98,7 @@ func validateHostAndSelect(hostProvided string) (*config.HostItem, bool) {
 		return nil, true
 	} else if len(hostsFound) > 1 {
 		println("Multiple hosts found")
+		views.SetFilterByHost(hostProvided)
 		command.DisplayFromCommand(command.GetLastCommand(), "Multiple hosts found with "+hostProvided+" in its name.")
 		return nil, true
 	}
@@ -124,10 +125,20 @@ func executeGoToCommand() {
 	if hostToUse.User != "" {
 		host = hostToUse.User + "@" + host
 	}
+	isPreCommandAdded := false
 	if hostToUse.PreCommand != "" {
 		osCommand = append(osCommand, config.GetRuntimePah(hostToUse.PreCommand))
+		isPreCommandAdded = true
 	}
-	osCommand = append(osCommand, config.GetRuntimePah("ssh"))
+	if !isPreCommandAdded && hostToUse.Group.PreCommand != "" {
+		osCommand = append(osCommand, config.GetRuntimePah(hostToUse.Group.PreCommand))
+		isPreCommandAdded = true
+	}
+	if isPreCommandAdded {
+		osCommand = append(osCommand, "ssh")
+	} else {
+		osCommand = append(osCommand, config.GetRuntimePah("ssh"))
+	}
 	if port != "" {
 		osCommand = append(osCommand, "-p", port)
 	}
@@ -151,8 +162,26 @@ func executeCopyToCommand() {
 		fmt.Println("Error:", isError)
 		return
 	}
-	var osCommandScp = []string{config.GetRuntimePah("scp")}
-	var osCommandSsh = []string{config.GetRuntimePah("ssh")}
+	var osCommandScp = []string{}
+	var osCommandSsh = []string{}
+	isPreCommandAdded := false
+	if hostFound.PreCommand != "" {
+		osCommandScp = append(osCommandScp, config.GetRuntimePah(hostFound.PreCommand))
+		osCommandSsh = append(osCommandSsh, config.GetRuntimePah(hostFound.PreCommand))
+		isPreCommandAdded = true
+	}
+	if !isPreCommandAdded && hostFound.Group.PreCommand != "" {
+		osCommandScp = append(osCommandScp, config.GetRuntimePah(hostFound.Group.PreCommand))
+		osCommandSsh = append(osCommandSsh, config.GetRuntimePah(hostFound.Group.PreCommand))
+		isPreCommandAdded = true
+	}
+	if isPreCommandAdded {
+		osCommandScp = append(osCommandScp, "scp")
+		osCommandSsh = append(osCommandSsh, "ssh")
+	} else {
+		osCommandScp = append(osCommandScp, config.GetRuntimePah("scp"))
+		osCommandSsh = append(osCommandSsh, config.GetRuntimePah("ssh"))
+	}
 	host, port := hostFound.GetHostAndPort()
 	if hostFound.User != "" {
 		host = hostFound.User + "@" + host
@@ -264,7 +293,8 @@ func executeExportGroupCommand() {
 		fmt.Println("ERROR:", err)
 		os.Exit(1)
 	}
-	selectedGroupName := command.GetValueForCommand(command.OBJ_GROUP)
+	commandInfo := command.FindCommandInStack(command.OBJ_GROUP)
+	selectedGroupName := commandInfo.Value // command.GetValueForCommand(command.OBJ_GROUP)
 	fileUrl, err := config.GetLocationLocalHost(selectedGroupName + ".json")
 	blob, err := common.ReadFile(fileUrl.String())
 	//config.GetLocation(config.LID_LOCAL_CONFIG_HOME)

@@ -2,6 +2,7 @@ package views
 
 import (
 	"gsh/common"
+	"os"
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
@@ -57,8 +58,8 @@ func isFolder(node *tview.TreeNode) bool {
 	return false
 }
 
-func addLabelLine(form *tview.Form, name string, fieldWidth int, value string) *tview.Form {
-	form.AddInputField(name, value, fieldWidth, nil, nil)
+func addLabelLine(form *tview.Form, label string, fieldWidth int, value string) *tview.Form {
+	form.AddInputField(label, value, fieldWidth, nil, nil)
 	form.GetFormItem(form.GetFormItemCount()-1).
 		SetFormAttributes(fieldWidth, tview.Styles.PrimitiveBackgroundColor, tview.Styles.PrimitiveBackgroundColor, tview.Styles.PrimaryTextColor, tview.Styles.PrimitiveBackgroundColor).
 		SetDisabled(true)
@@ -139,6 +140,100 @@ func ShowYesNoDialog(app *tview.Application, doViewParent *common.DoView, title,
 	// Show modal
 	// If your app is already running, use SetRoot(...) and return; Run() will block if called here.
 	// This project often calls SetRoot(...).Run() for modal flows; use SetRoot when the app loop is active.
+	if err := app.SetRoot(pages, true).Run(); err != nil {
+		// fallback: just set doViewParent and focus
+		app.SetRoot(pages, true).SetFocus(form)
+	}
+}
+
+// ShowEnterTextDialog displays a centered modal with a message and Yes/No buttons.
+// - app: the tview application
+// - root: the current root primitive to restore after closing
+// - title: modal title
+// - message: message shown to the user
+// - onYes / onNo: callbacks (may be nil)
+func ShowEnterTextDialog(app *tview.Application, doViewParent *common.DoView, title, label, value string, onOk func(selectedValue string), onCancel func()) {
+	var selectedValue string
+	fieldWidth := 40
+	form := tview.NewForm().
+		AddInputField(label, value, fieldWidth, nil, func(text string) {
+			selectedValue = text
+		}).
+		AddButton("Ok", func() {
+			if onOk != nil {
+				onOk(selectedValue)
+			}
+			app.SetRoot(doViewParent.View, true).SetFocus(doViewParent.Table)
+		}).
+		AddButton("Cancel", func() {
+			if onCancel != nil {
+				onCancel()
+			}
+			app.SetRoot(doViewParent.View, true).SetFocus(doViewParent.Table)
+		}).
+		SetButtonsAlign(tview.AlignCenter)
+
+	form.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		if event.Key() == tcell.KeyEscape && onCancel != nil {
+			onCancel()
+		}
+		return event
+	})
+	flex := tview.NewFlex().SetDirection(tview.FlexRow).
+		AddItem(form, 0, 1, true)
+
+	modal := CreateModal(flex, fieldWidth+10, 7)
+	flex.SetBorder(true).SetTitle(title)
+	pages := tview.NewPages().
+		AddPage("background", doViewParent.View, true, true).
+		AddPage("modal", modal, true, true)
+
+	if err := app.SetRoot(pages, true).Run(); err != nil {
+		// fallback: just set doViewParent and focus
+		app.SetRoot(pages, true).SetFocus(form)
+	}
+}
+
+func ShowLoginDialog(app *tview.Application, doViewParent *common.DoView, onOk func(user, password string), onCancel func()) {
+	fieldWidth := 40
+	user := os.Getenv("USER")
+	password := ""
+	form := tview.NewForm().
+		AddInputField("User", user, fieldWidth, nil, func(text string) {
+			user = text
+		}).
+		AddPasswordField("Password", password, fieldWidth, 0, func(text string) {
+			password = text
+		}).
+		AddButton("Ok", func() {
+			if onOk != nil {
+				onOk(user, password)
+			}
+			app.SetRoot(doViewParent.View, true).SetFocus(doViewParent.Table)
+		}).
+		AddButton("Cancel", func() {
+			if onCancel != nil {
+				onCancel()
+			}
+			app.SetRoot(doViewParent.View, true).SetFocus(doViewParent.Table)
+		}).
+		SetButtonsAlign(tview.AlignCenter)
+
+	form.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		if event.Key() == tcell.KeyEscape && onCancel != nil {
+			onCancel()
+		}
+		return event
+	})
+	flex := tview.NewFlex().SetDirection(tview.FlexRow).
+		AddItem(form, 0, 1, true)
+
+	modal := CreateModal(flex, fieldWidth+14, 9)
+	flex.SetBorder(true).SetTitle("Enter credentials.")
+	pages := tview.NewPages().
+		AddPage("background", doViewParent.View, true, true).
+		AddPage("modal", modal, true, true)
+
 	if err := app.SetRoot(pages, true).Run(); err != nil {
 		// fallback: just set doViewParent and focus
 		app.SetRoot(pages, true).SetFocus(form)
