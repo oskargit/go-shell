@@ -237,7 +237,7 @@ func ExecuteCommand() {
 	commandInfo := GetLastCommand()
 	if commandInfo.ValueNeeded && commandInfo.Value == "" && commandInfo.SelectionView != nil {
 		DisplayFromCommand(commandInfo)
-	} else if commandInfo.SubCommands != nil && len(commandInfo.SubCommands) > 0 {
+	} else if commandInfo.SubCommands != nil && len(commandInfo.SubCommands) > 0 /*&& commandInfo.SubCommands[0].Command != CMD_EXECUTE*/ {
 		PushCommand(commandInfo.SubCommands[0]) //Need a better solution for this
 		ExecuteCommand()
 	} else if commandInfo.commandExecFunc != nil {
@@ -267,7 +267,7 @@ func PrintRawCommand(cmd *exec.Cmd) {
 }
 
 func PrintRawCommand2(commands []string) {
-	fmt.Println("           os command: " + strings.Join(commands, " "))
+	fmt.Println("        -> os command: " + strings.Join(commands, " "))
 }
 
 func InitTemplate(commandTemplateArg []*CommandInfo) {

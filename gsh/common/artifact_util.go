@@ -17,8 +17,7 @@ func ImportResource(resource *url.URL) ([]byte, error) {
 		fmt.Println("Error:", err)
 		return nil, err
 	}
-	//req.Header.Set("Authorization", getAuthHeader())
-	req.SetBasicAuth(config.Username, config.Password)
+	//req.SetBasicAuth(config.Username, config.Password)
 	// Send GET request
 	resp, err := client.Do(req)
 	if err != nil {
@@ -43,8 +42,9 @@ func ExportResource(resource *url.URL, blob []byte) error {
 		return err
 	}
 	req.Header.Set("Content-Type", "application/octet-stream")
-	req.SetBasicAuth(config.Username, config.Password)
-	//	req.Header.Set("Authorization", getAuthHeader())
+	if config.Username != "" && config.Password != "" {
+		req.SetBasicAuth(config.Username, config.Password)
+	}
 	// Send PUT request
 	resp, err := client.Do(req)
 	if err != nil {

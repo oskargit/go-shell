@@ -26,6 +26,7 @@ const (
 
 var activeGroup = HOST_GROUP_ALL
 var hostGroupInClipboard *config.HostGroup
+var filterByHost string = ""
 
 func GetHostItemViewForGoto(commandInfo *command.CommandInfo) common.DoView {
 	return createHostItemView(commandInfo.Command, ViewTypeGoto)
@@ -46,7 +47,7 @@ func createHostItemView(title string, viewType ViewType) common.DoView {
 	keysEnabled := make(map[rune]bool)
 	switch viewType {
 	case ViewTypeGoto:
-		commandBarText = "a=Add, e=Edit, d=Delete, g=Group, f=Filter, c=Copy, v=Paste, i=Import, r=Refresh, q=Quit, esc=Back, enter=Jump to selected host."
+		commandBarText = "a=Add, e=Edit, d=Delete, g=Group, f=Filter, c=Copy, v=Paste, i=Import group, r=Refresh, q=Quit, esc=Back, enter=Jump to selected host."
 		keysEnabled = map[rune]bool{'a': true, 'e': true, 'd': true, 'g': true, 'f': true, 'c': true, 'v': true, 'i': true, 'r': true, 'q': true, int32(tcell.KeyEscape): true, int32(tcell.KeyCR): true}
 		break
 	case ViewTypeEdit:
@@ -68,7 +69,7 @@ func createHostItemView(title string, viewType ViewType) common.DoView {
 	drawHostItemTable(&doView, activeGroup)
 	table.SetSelectionChangedFunc(func(row, column int) {
 		var host = getHostAtSelection(table)
-		doView.MessageBar.SetText(host.Name)
+		doView.MessageBar.SetText("Host " + host.Name + " selected.")
 	})
 	table.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if !keysEnabled[event.Rune()] && !keysEnabled[int32(event.Key())] {
@@ -89,6 +90,8 @@ func createHostItemView(title string, viewType ViewType) common.DoView {
 			drawHostItemTable(&doView, activeGroup)
 		} else if event.Rune() == 'g' {
 			displayTableByGroup(&doView)
+		} else if event.Rune() == 'f' {
+			displayTableByFilter(&doView)
 		} else if event.Rune() == 'c' {
 			hostInClipboard = getHostAtSelection(table)
 		} else if event.Rune() == 'v' && hostInClipboard != nil {
@@ -153,7 +156,11 @@ func showEditHostDialog(doViewParent common.DoView, host *config.HostItem) {
 	groups := config.GetHostGroupNames()
 	groupIndex := 0
 	for i, groupName := range groups {
-		if groupName == host.Group.Name {
+		if host.Group == nil {
+			host.Group = config.GetHostGroupByName(groupName)
+			groupIndex = i
+			break
+		} else if groupName == host.Group.Name {
 			groupIndex = i
 			break
 		}
@@ -189,11 +196,12 @@ func showEditHostDialog(doViewParent common.DoView, host *config.HostItem) {
 		}).
 		AddButton("Save", func() {
 			updateRow(doViewParent.Table, host, selectedGroupName)
-			if host.Group.Name != orginalHostGroup.Name {
+			if orginalHostGroup != nil && host.Group.Name != orginalHostGroup.Name {
 				orginalHostGroup.RemoveHost(host)
 				config.GetHostGroup(selectedGroupName).AddHost(host)
 				config.SaveHostGroup(orginalHostGroup)
 			}
+			host.Group.AddHost(host)
 			config.SaveHostGroup(host.Group)
 			drawHostItemTable(&doViewParent, activeGroup)
 			common.Application.SetRoot(doViewParent.View, true).SetFocus(doViewParent.Table)
@@ -359,6 +367,18 @@ func getSelectedHostGroup(table *tview.Table) string {
 	return groupName
 }
 
+func displayTableByFilter(doView *common.DoView) {
+	ShowEnterTextDialog(common.Application, doView, "Filter by hostname", "Host", filterByHost, func(selectedValue string) {
+		filterByHost = selectedValue
+		drawHostItemTable(doView, activeGroup)
+		common.Application.SetRoot(doView.View, true).SetFocus(doView.Table)
+	}, func() {
+		filterByHost = ""
+		drawHostItemTable(doView, activeGroup)
+		common.Application.SetRoot(doView.View, true).SetFocus(doView.Table)
+	})
+}
+
 func deleteRow(table *tview.Table, host *config.HostItem) {
 	for row := 1; row < table.GetRowCount(); row++ {
 		id, _ := strconv.Atoi(table.GetCell(row, 0).Text)
@@ -401,7 +421,8 @@ func updateRow(table *tview.Table, host *config.HostItem, selectedGroupName stri
 	}
 	var rowFound = findRow(table, host)
 	if rowFound == -1 {
-		addRow(table, host, -1)
+		rowFound = table.GetRowCount() + 1
+		addRow(table, host, rowFound)
 	} else {
 		setRow(table, host, rowFound)
 	}
@@ -435,15 +456,21 @@ func drawHostItemTable(doView *common.DoView, groupName string) {
 	row2 := 1
 	for _, host := range config.GetHosts() {
 		if groupName == HOST_GROUP_ALL || host.Group.Name == groupName {
-			table.SetCell(row2, 0, tview.NewTableCell(strconv.Itoa(host.Id)).SetAlign(tview.AlignLeft).SetTextColor(tcell.ColorDarkCyan))
-			table.SetCell(row2, 1, tview.NewTableCell(host.Name).SetAlign(tview.AlignLeft))
-			table.SetCell(row2, 2, tview.NewTableCell(host.User).SetAlign(tview.AlignLeft))
-			table.SetCell(row2, 3, tview.NewTableCell(host.Group.Name).SetAlign(tview.AlignLeft))
-			table.SetCell(row2, 4, tview.NewTableCell(host.Description).SetAlign(tview.AlignLeft).SetExpansion(1))
-			row2++
+			if filterByHost == "" || strings.Contains(host.Name, filterByHost) {
+				table.SetCell(row2, 0, tview.NewTableCell(strconv.Itoa(host.Id)).SetAlign(tview.AlignLeft).SetTextColor(tcell.ColorDarkCyan))
+				table.SetCell(row2, 1, tview.NewTableCell(host.Name).SetAlign(tview.AlignLeft))
+				table.SetCell(row2, 2, tview.NewTableCell(host.User).SetAlign(tview.AlignLeft))
+				table.SetCell(row2, 3, tview.NewTableCell(host.Group.Name).SetAlign(tview.AlignLeft))
+				table.SetCell(row2, 4, tview.NewTableCell(host.Description).SetAlign(tview.AlignLeft).SetExpansion(1))
+				row2++
+			}
 		}
 	}
-	common.SetSubtitle(*doView, " group="+groupName+" ")
+	if filterByHost != "" {
+		common.SetSubtitle(*doView, " group="+groupName+" filter="+filterByHost+" ")
+	} else {
+		common.SetSubtitle(*doView, " group="+groupName+" ")
+	}
 }
 
 func showDeleteDialog(app *tview.Application, doView *common.DoView, host *config.HostItem) {
@@ -459,15 +486,16 @@ func showDeleteDialog(app *tview.Application, doView *common.DoView, host *confi
 			deleteRow(table, host)
 			config.SaveHostGroup(host.Group)
 			drawHostItemTable(doView, activeGroup)
-			app.SetRoot(table, true).SetFocus(table)
+			doView.MessageBar.SetText("Host " + host.Name + " deleted.")
+			common.Application.SetRoot(doView.View, true).SetFocus(doView.Table)
 		}).
 		AddButton("Cancel", func() {
-			app.SetRoot(table, true).SetFocus(table)
+			common.Application.SetRoot(doView.View, true).SetFocus(doView.Table)
 		})
 	form.SetBorder(true).SetTitle("Edit HostItem")
 	form.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape || event.Rune() == 'q' {
-			app.SetRoot(table, true).SetFocus(table)
+			common.Application.SetRoot(doView.View, true).SetFocus(doView.Table)
 		}
 		return event
 	})
@@ -477,4 +505,8 @@ func showDeleteDialog(app *tview.Application, doView *common.DoView, host *confi
 	if err := app.SetRoot(pages, true).Run(); err != nil {
 		panic(err)
 	}
+}
+
+func SetFilterByHost(provided string) {
+	filterByHost = provided
 }

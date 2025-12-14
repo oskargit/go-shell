@@ -64,7 +64,7 @@ func GetLocation(locationId string) (*url.URL, error) {
 func GetLocationRemoteHosts() (*url.URL, error) {
 	url, err := GetLocation(LID_REMOTE_CONFIG_HOME)
 	if err == nil {
-		url.Path = filepath.Join(url.Path, DIR_HOSTS)
+		url.Path = filepath.Join(url.Path, DIR_HOSTS) + "/"
 		_, err = validateURLResponsive(url, 0)
 	}
 	return url, err
@@ -103,7 +103,10 @@ func validateURLResponsive(u *url.URL, timeout time.Duration) (bool, error) {
 	case "http", "https":
 		client := &http.Client{Timeout: timeout}
 		// Prefer HEAD to avoid downloading bodies; some servers reject HEAD so fall back to GET.
-		req, _ := http.NewRequest("HEAD", u.String(), nil)
+		req, err := http.NewRequest("HEAD", u.String(), nil)
+		if err != nil {
+			return false, err
+		}
 		resp, err := client.Do(req)
 		if err != nil {
 			reqGet, _ := http.NewRequest("GET", u.String(), nil)

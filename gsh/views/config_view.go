@@ -28,7 +28,7 @@ func GetRuntimeConfigView(commandInfo *command.CommandInfo) common.DoView {
 		AddButton("Cancel", func() {
 			command.PopCommandAndSetFocusToPreviousCommandView()
 		})
-	viewWidth := GetWidthFromForm(form, 5, 15)
+	viewWidth := GetWidthFromForm(form, 5, 40)
 	doView := CreateViewWithForm(" "+commandInfo.Command+" ", form, viewWidth, 19)
 	doView.Form.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
@@ -79,7 +79,7 @@ func setupFieldsForRuntime(runtimeEnv *config.RuntimeEnv, form *tview.Form) {
 func GetLocationConfigView(commandInfo *command.CommandInfo) common.DoView {
 	location := cloneLocation(config.GetMainConfig())
 	form := tview.NewForm().SetButtonsAlign(tview.AlignCenter).SetItemPadding(0)
-	inputFieldWidth := 40
+	inputFieldWidth := 80
 	setupFieldsForLocation(&location, form, inputFieldWidth)
 	form.
 		AddButton("Save", func() {

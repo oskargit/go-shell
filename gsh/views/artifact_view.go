@@ -138,7 +138,7 @@ func populateTreeViewArtifact(node *tview.TreeNode, url, suffixAllowed string) e
 		fmt.Println("Error:", err)
 		return err
 	}
-	req.SetBasicAuth(config.Username, config.Password)
+	//	req.SetBasicAuth(config.Username, config.Password)
 	//req.Header.Set("Authorization", getAuthHeader())
 	// Send GET request
 	resp, err := client.Do(req)

@@ -16,11 +16,19 @@ import (
 )
 
 func GetSelectHostGroupViewForExport(commandInfo *command.CommandInfo) common.DoView {
-	doView := common.CreateMainView(tview.NewTable(), nil, " "+commandInfo.Command+" ", "esc=Back, enter=import selected group.")
+	doView := common.CreateMainView(tview.NewTable(), nil, " "+commandInfo.Command+" ", "esc=Back, enter=Import selected group.")
 	initSelectHostGroupView(doView.Table, "Select Group", false, true, func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEnter {
 			commandInfo.Value = getSelectedHostGroup(doView.Table)
-			command.ExecuteCommand()
+			ShowLoginDialog(common.Application, &doView, func(user, password string) {
+				config.Username = user
+				config.Password = password
+				command.ExecuteCommand()
+			}, func() {
+				config.Username = ""
+				config.Password = ""
+				common.Application.SetRoot(doView.View, true).SetFocus(doView.Table)
+			})
 		} else if event.Key() == tcell.KeyEscape {
 			common.Application.SetRoot(doView.Table, true).SetFocus(doView.Table)
 		}
@@ -208,12 +216,25 @@ func executeExportHostGroup(doView *common.DoView, selectedGroupName string, red
 
 func doExportHostGroup(doView *common.DoView, fileUrl *url.URL, exportUrl *url.URL) {
 	blob, err := common.ReadFile(fileUrl.String())
-	err = common.ExportResource(exportUrl, blob)
 	if err != nil {
-		doView.MessageBar.SetText("Error when exporting resource:" + err.Error())
-	} else {
-		doView.MessageBar.SetText("Resource:" + fileUrl.String() + " exported.")
+		doView.MessageBar.SetText("Error when reading group file " + fileUrl.String() + "error " + err.Error())
+		return
 	}
+
+	ShowLoginDialog(common.Application, doView, func(user, password string) {
+		config.Username = user
+		config.Password = password
+		err = common.ExportResource(exportUrl, blob)
+		if err != nil {
+			doView.MessageBar.SetText("Error when exporting resource:" + err.Error())
+		} else {
+			doView.MessageBar.SetText("Resource:" + fileUrl.String() + " exported.")
+		}
+	}, func() {
+		config.Username = ""
+		config.Password = ""
+		common.Application.SetRoot(doView.View, true).SetFocus(doView.Table)
+	})
 }
 
 func initSelectHostGroupView(table *tview.Table, title string, includeAll, singleColumn bool, eventFunc func(event *tcell.EventKey) *tcell.EventKey) {
