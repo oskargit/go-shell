@@ -13,6 +13,7 @@ const CMD_EXECUTE = "execute"
 const CMD_MENU = "menu"
 const CMD_EXPORT = "export"
 const CMD_GOTO = "goto"
+const CMD_FROM = "from"
 const CMD_TO = "to"
 const CMD_ON = "on"
 const CMD_HOST = "host"
@@ -33,6 +34,11 @@ const CMD_KIT_RECONFIGURE = "reconfigure"
 const CMD_KIT_STARTUP = "startup"
 const CMD_KIT_SHUTDOWN = "shutdown"
 const CMD_ABOUT = "about"
+const CMD_VERSION = "version"
+const CMD_INSTALL = "install"
+const OBJ_THIS = "this"
+const CMD_BROWSE = "browse"
+const OBJ_ARTIFACT = "artifact"
 
 type CommandViewFunc func(commandInfo *CommandInfo) common.DoView
 type CommandExecFunc func()
@@ -89,17 +95,18 @@ func DisplayFromCommand(commandInfo *CommandInfo, messages ...string) {
 var isApplicationRunDone = false
 
 func DisplayFromDoView(doView *common.DoView) {
-	if doView.Table != nil {
-		common.Application.SetRoot(doView.View, true).SetFocus(doView.Table) //.Run()
-	} else if doView.TreeView != nil {
-		common.Application.SetRoot(doView.View, true).SetFocus(doView.TreeView) //.Run()
-	} else if doView.Form != nil {
-		common.Application.SetRoot(doView.View, true).SetFocus(doView.Form) //.Run()
-	}
-	//if !isApplicationRunDone {
-	isApplicationRunDone = true
-	common.Application.Run()
+	common.Application.SetRoot(doView.View, true).SetFocus(doView.GetFocusView())
+	//if doView.Table != nil {
+	//	common.Application.SetRoot(doView.View, true).SetFocus(doView.Table) //.Run()
+	//} else if doView.TreeView != nil {
+	//	common.Application.SetRoot(doView.View, true).SetFocus(doView.TreeView) //.Run()
+	//} else if doView.Form != nil {
+	//	common.Application.SetRoot(doView.View, true).SetFocus(doView.Form) //.Run()
 	//}
+	if !isApplicationRunDone {
+		isApplicationRunDone = true
+		common.Application.Run()
+	}
 }
 
 func FindCommandInfo(selected string) *CommandInfo {
@@ -243,19 +250,28 @@ func ExecuteCommand() {
 	} else if commandInfo.commandExecFunc != nil {
 		commandInfo.commandExecFunc()
 	} else {
-		panic("No commandExecFunc found for command " + commandInfo.Command)
+		DisplayFromCommand(commandInfo)
+		//panic("No commandExecFunc found for command " + commandInfo.Command)
 	}
 }
-
 func GetCommandAsString() string {
+	return config.ApplicationName + " " + GetCommandPathAsString()
+}
+
+func GetCommandPathAsString() string {
 	commandString := ""
 	for i := 1; i < len(CommandStack); i++ {
 		if CommandStack[i].Command == CMD_EXECUTE {
 			break
 		}
-		commandString += strings.TrimSpace(CommandStack[i].Command) + " " + strings.TrimSpace(CommandStack[i].Value) + " "
+		value := strings.TrimSpace(CommandStack[i].Value)
+		if value == "" {
+			commandString += strings.TrimSpace(CommandStack[i].Command) + " "
+		} else {
+			commandString += strings.TrimSpace(CommandStack[i].Command) + " " + value + " "
+		}
 	}
-	return config.ApplicationName + " " + commandString
+	return commandString
 }
 
 func PrintCommand() {

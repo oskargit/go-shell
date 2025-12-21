@@ -10,11 +10,11 @@ import (
 	"strings"
 )
 
-const Version = "1.0.1"
+const Version = "1.0.3"
 const Author = "Oskar Hannesson"
-const BuiltOn = "2025.10.14"
+const BuiltOn = "2025.12.22"
 const ApplicationName = "gsh"
-const Description = "The mighy GO shell.\nThe one shell to rule them all or just a silly utility to find your way in the digital forest."
+const Description = "The mighty GO shell.\nThe one shell to rule them all or just a silly utility to find your way in the digital forest."
 
 // const HostFolderName = "hosts"
 const HostGroupDefault = "default"

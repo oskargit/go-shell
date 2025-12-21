@@ -72,3 +72,14 @@ func createMessageBar() *tview.TextView {
 		SetWrap(true)
 	return panel
 }
+
+func (doView DoView) GetFocusView() tview.Primitive {
+	if doView.Table != nil {
+		return doView.Table
+	} else if doView.TreeView != nil {
+		return doView.TreeView
+	} else if doView.Form != nil {
+		return doView.Form
+	}
+	panic("No focus view found")
+}

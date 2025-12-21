@@ -50,6 +50,11 @@ func UpdateLocation(location Location) {
 	SaveConfig()
 }
 
+func UpdateLocation2(locationKey string, locationValue string) {
+	GetMainConfig().Location.Urls[locationKey] = locationValue
+	SaveConfig()
+}
+
 func GetLocation(locationId string) (*url.URL, error) {
 	locationStr := GetMainConfig().Location.Urls[locationId]
 	url, err := url.Parse(locationStr)

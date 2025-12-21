@@ -14,7 +14,6 @@ const logo = "  ___________ __\n / ___/ __/ // /\n/ (_ /\\ \\/ _  /\n\\___/___/_
 func GetSubMenu(commandInfo *command.CommandInfo) common.DoView {
 	table := tview.NewTable().SetFixed(1, 1)
 	table.Clear()
-	table.SetBorder(true)
 	row := 0
 	menuCommands := command.GetSubCommands(commandInfo.Command)
 	for _, subCommandInfo := range menuCommands {
@@ -34,8 +33,29 @@ func GetSubMenu(commandInfo *command.CommandInfo) common.DoView {
 		SetRect(0, 0, 20, 10)
 	common.Application.SetFocus(table)
 
-	doView := CreateView(" "+commandInfo.Command+" ", table, 30, 12)
-
+	title := " " + commandInfo.Command + " "
+	formItem := tview.NewTextView().
+		SetTextAlign(tview.AlignCenter).
+		SetTextColor(tcell.ColorYellow).
+		SetText(logo + title)
+	width := 30
+	height := table.GetRowCount()
+	var doView common.DoView
+	centerView := tview.NewFlex().
+		SetDirection(tview.FlexRow).
+		AddItem(formItem, 5, 0, false).
+		AddItem(table, height, 0, true)
+	centerView.SetBorder(true)
+	//table.SetTitle("Menu").SetBorder(true)
+	doView.View = tview.NewFlex().
+		AddItem(nil, 0, 1, false).
+		AddItem(tview.NewFlex().SetDirection(tview.FlexRow).
+			AddItem(nil, 0, 1, false).
+			AddItem(centerView, height+7, 1, true).
+			AddItem(nil, 0, 1, false), width, 1, true).
+		AddItem(nil, 0, 1, false)
+	doView.Title = title
+	doView.Table = table
 	doView.Table.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEnter {
 			row, _ := doView.Table.GetSelection()
@@ -44,17 +64,6 @@ func GetSubMenu(commandInfo *command.CommandInfo) common.DoView {
 			command.PushCommand(commandInfo)
 			if commandInfo.SelectionView == nil {
 				command.ExecuteCommand()
-				//if len(commandInfo.SubCommands) == 1 {  // TODO this section needs to be refactored
-				//	commandInfo = commandInfo.SubCommands[0]
-				//	command.PushCommand(commandInfo)
-				//	if commandInfo.SelectionView != nil {
-				//		command.DisplayFromCommand(commandInfo)
-				//	} else {
-				//		command.ExecuteCommand()
-				//	}
-				//} else {
-				//	command.ExecuteCommand()
-				//}
 			} else {
 				command.DisplayFromCommand(commandInfo)
 			}
@@ -71,45 +80,3 @@ func GetSubMenu(commandInfo *command.CommandInfo) common.DoView {
 	})
 	return doView
 }
-
-/*
-Standard
-  ____         ____  _          _ _
- / ___| ___   / ___|| |__   ___| | |
-| |  _ / _ \  \___ \| '_ \ / _ \ | |
-| |_| | (_) |  ___) | | | |  __/ | |
- \____|\___/  |____/|_| |_|\___|_|_|
-
-small
-  ___ ___ _  _
- / __/ __| || |
-| (_ \__ \ __ |
- \___|___/_||_|
-
-mall slant
-  ___________ __
- / ___/ __/ // /
-/ (_ /\ \/ _  /
-\___/___/_//_/
-
-
-
-Orge
-Rectangles
-
-lean
-     _/_/_/    _/_/_/  _/    _/
-  _/        _/        _/    _/
- _/  _/_/    _/_/    _/_/_/_/
-_/    _/        _/  _/    _/
- _/_/_/  _/_/_/    _/    _/
-
-block
-_|_|_|    _|_|_|  _|    _|
-_|        _|        _|    _|
-_|  _|_|    _|_|    _|_|_|_|
-_|    _|        _|  _|    _|
-_|_|_|  _|_|_|    _|    _|
-
-
-*/
