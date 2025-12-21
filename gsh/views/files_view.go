@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"gsh/command"
 	"gsh/common"
-	"gsh/config"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -21,7 +20,6 @@ func GetSelectFilesView(commandInfo *command.CommandInfo) common.DoView {
 	var treeView = tview.NewTreeView()
 	var rootDir string
 	var err error
-
 	if commandInfo.GetPreviousCommand().Host == nil {
 		isLocal = true
 		rootDir, err = os.Getwd()
@@ -31,35 +29,44 @@ func GetSelectFilesView(commandInfo *command.CommandInfo) common.DoView {
 		}
 	} else {
 		isLocal = false
-		rootDir = "~/"
+		rootDir = "/tmp"
 		hostToUse := commandInfo.GetPreviousCommand().Host
-		baseSshCommand = append(baseSshCommand, config.GetRuntimePah("ssh"))
-		if hostToUse.GetPort() != "" {
-			baseSshCommand = append(baseSshCommand, "-p", hostToUse.GetPort())
-		}
-		if hostToUse.User != "" {
-			baseSshCommand = append(baseSshCommand, hostToUse.User+"@"+hostToUse.GetHostName())
-		} else {
-			baseSshCommand = append(baseSshCommand, hostToUse.GetHostName())
-		}
+		baseSshCommand = hostToUse.GetSshCommand()
 	}
 	rootNode := tview.NewTreeNode(rootDir).SetColor(tview.Styles.PrimaryTextColor)
 	treeView.SetRoot(rootNode).SetCurrentNode(rootNode)
+	populateTreeUp(rootNode, rootDir)
 	populateTreeViewFile(rootNode, rootDir)
 	treeView.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyRight {
 			node := treeView.GetCurrentNode()
-			if isFolder(node) {
-				expandNodeFile(node)
+			if node.GetReference().(string) != ".." {
+				if isFolder(node) {
+					expandNodeFile(node)
+				}
 			}
 		} else if event.Key() == tcell.KeyLeft {
 			node := treeView.GetCurrentNode()
-			if isFolder(node) {
-				collapseNode(node)
-				return nil
+			if node.GetReference().(string) != ".." {
+				if isFolder(node) {
+					collapseNode(node)
+					return nil
+				}
 			}
 		} else if event.Key() == tcell.KeyEnter {
 			node := treeView.GetCurrentNode()
+			if node.GetText() == ".." {
+				rootPathArray := strings.Split(rootDir, string(os.PathSeparator))
+				rootPathArray = rootPathArray[:len(rootPathArray)-1]
+				rootDir = string(os.PathSeparator) + filepath.Join(rootPathArray...)
+				rootNode.SetText(rootDir)
+				rootNode.ClearChildren()
+				if rootDir != "/" {
+					populateTreeUp(rootNode, rootDir)
+				}
+				populateTreeViewFile(rootNode, rootDir)
+				return event
+			}
 			if isFolder(node) {
 				if node.IsExpanded() {
 					collapseNode(node)
@@ -74,7 +81,8 @@ func GetSelectFilesView(commandInfo *command.CommandInfo) common.DoView {
 				if currentCommand.SubCommands != nil {
 					nextCommand := currentCommand.SubCommands[0]
 					command.PushCommand(nextCommand)
-					command.DisplayFromCommand(nextCommand)
+					command.ExecuteCommand()
+					//command.DisplayFromCommand(nextCommand)
 				} else {
 					println("ERROR:No subcommands found for command:", currentCommand.Command)
 					command.TerminateApp()
@@ -88,7 +96,7 @@ func GetSelectFilesView(commandInfo *command.CommandInfo) common.DoView {
 		return event
 	})
 	rootNode.SetExpanded(true)
-	doView := common.CreateMainView(nil, treeView, " "+commandInfo.Command+" ", "e=Edit, g=Froup f=Filter, c=Copy, v=Paste, q=Quit, esc=Back, enter=SSH to selected host.")
+	doView := common.CreateMainView(nil, treeView, " "+command.GetCommandPathAsString()+" ", "q=Quit, esc=Back, enter=Copy file.")
 	return doView
 }
 
@@ -101,16 +109,22 @@ func expandNodeFile(node *tview.TreeNode) {
 	}
 	node.SetExpanded(true)
 }
+func populateTreeUp(node *tview.TreeNode, path string) {
+	childNode := tview.NewTreeNode("..").SetReference(filepath.Join(path, ".."))
+	node.AddChild(childNode)
+}
 
 func populateTreeViewFile(node *tview.TreeNode, path string) {
-	entries, err := readDir(path) //	os.ReadDir(path)
+	entries, err := readDir(path)
 	if err != nil {
 		return
 	}
 	for _, entry := range entries {
 		childNode := tview.NewTreeNode(entry.Name).SetReference(filepath.Join(path, entry.Name))
 		if entry.IsDir {
-			childNode.SetText(entry.Name + "/")
+			if entry.Name != ".." {
+				childNode.SetText(entry.Name + "/")
+			}
 			childNode.SetColor(tview.Styles.SecondaryTextColor)
 			//populateTreeView(childNode, filepath.Join(path, entry.Name()))
 			childNode.SetExpanded(false)
@@ -126,6 +140,9 @@ type DirItem struct {
 
 func readDir(path string) ([]DirItem, error) {
 	var dirItems []DirItem
+	//	if path != "/" {
+	//		dirItems = append(dirItems, DirItem{Name: "..", IsDir: true})
+	//	}
 	if isLocal {
 		dirEntries, err := os.ReadDir(path)
 		if err != nil {

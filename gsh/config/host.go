@@ -94,6 +94,45 @@ func (host *HostItem) GetPort() string {
 	return port
 }
 
+func (host *HostItem) GetHostNameWithUser() string {
+	if host.User != "" {
+		return host.User + "@" + host.GetHostName()
+	}
+	return host.GetHostName()
+}
+
+func (host *HostItem) GetSshCommand() []string {
+	var sshCommand []string
+	if host.PreCommand != "" {
+		sshCommand = append(sshCommand, GetRuntimePah(host.PreCommand), "ssh")
+	} else if host.Group.PreCommand != "" {
+		sshCommand = append(sshCommand, GetRuntimePah(host.Group.PreCommand), "ssh")
+	} else {
+		sshCommand = append(sshCommand, GetRuntimePah("ssh"))
+	}
+	if host.GetPort() != "" {
+		sshCommand = append(sshCommand, "-p", host.GetPort())
+	}
+	sshCommand = append(sshCommand, host.GetHostNameWithUser())
+	return sshCommand
+}
+
+func (host *HostItem) GetScpCommand() []string {
+	var scpCommand []string
+	if host.PreCommand != "" {
+		scpCommand = append(scpCommand, GetRuntimePah(host.PreCommand))
+	} else if host.Group.PreCommand != "" {
+		scpCommand = append(scpCommand, GetRuntimePah(host.Group.PreCommand), "scp")
+	} else {
+		scpCommand = append(scpCommand, GetRuntimePah("scp"))
+	}
+	if host.GetPort() != "" {
+		scpCommand = append(scpCommand, "-P", host.GetPort())
+	}
+
+	return scpCommand
+}
+
 func createDeafaultHostGroup() HostGroup {
 	hostGroup := HostGroup{}
 	hostGroup.Name = "default"

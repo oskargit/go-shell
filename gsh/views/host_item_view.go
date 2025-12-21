@@ -77,7 +77,6 @@ func createHostItemView(title string, viewType ViewType) common.DoView {
 		}
 		if event.Key() == tcell.KeyEnter {
 			host := getHostAtSelection(table)
-			common.Application.Stop()
 			var dest string
 			if strings.TrimSpace(host.User) != "" {
 				dest = strings.TrimSpace(host.User) + "@"
@@ -223,9 +222,10 @@ func showEditHostDialog(doViewParent common.DoView, host *config.HostItem) {
 		AddPage("background", doViewParent.View, true, true).
 		AddPage("modal", CreateModal(form, 80, 22), true, true)
 	doViewParent.Table.Blur()
-	if err := common.Application.SetRoot(pages, true).Run(); err != nil {
-		panic(err)
-	}
+	common.Application.SetRoot(pages, true).SetFocus(form)
+	//if err := common.Application.SetRoot(pages, true).Run(); err != nil {
+	//	panic(err)
+	//}
 }
 
 func showEditHostGroupDialog(parentView *tview.Primitive, doView *common.DoView, hostGroup *config.HostGroup) {
@@ -299,9 +299,10 @@ func showEditHostGroupDialog(parentView *tview.Primitive, doView *common.DoView,
 		AddPage("background", doView.View, true, true).
 		AddPage("modal", CreateModal(form, 80, 15), true, true)
 	doView.Table.Blur()
-	if err := common.Application.SetRoot(pages, true).Run(); err != nil {
-		panic(err)
-	}
+	common.Application.SetRoot(pages, true).SetFocus(form)
+	//if err := common.Application.SetRoot(pages, true).Run(); err != nil {
+	//	panic(err)
+	//}
 }
 
 func setupFieldsForEditHostGroup(hostGroup *config.HostGroup, errorMessage string, form *tview.Form) {
@@ -356,9 +357,10 @@ func displayTableByGroup(doView *common.DoView) {
 		AddPage("background", doView.View, true, true).
 		AddPage("modal", CreateModal(groupTable, 20, modalHeight), true, true)
 	doView.Table.Blur()
-	if err := common.Application.SetRoot(pages, true).Run(); err != nil {
-		panic(err)
-	}
+	common.Application.SetRoot(pages, true).SetFocus(groupTable)
+	//if err := common.Application.SetRoot(pages, true).Run(); err != nil {
+	//	panic(err)
+	//}
 }
 
 func getSelectedHostGroup(table *tview.Table) string {
@@ -502,9 +504,10 @@ func showDeleteDialog(app *tview.Application, doView *common.DoView, host *confi
 	pages := tview.NewPages().
 		AddPage("background", table, true, true).
 		AddPage("modal", CreateModal(form, 50, 13), true, true)
-	if err := app.SetRoot(pages, true).Run(); err != nil {
-		panic(err)
-	}
+	app.SetRoot(pages, true).SetFocus(form)
+	//if err := app.SetRoot(pages, true).Run(); err != nil {
+	//	panic(err)
+	//}
 }
 
 func SetFilterByHost(provided string) {

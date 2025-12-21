@@ -23,9 +23,10 @@ func ShowAndSelectArtifact(application *tview.Application, url *url.URL, suffixA
 	pages.
 		AddPage("background", doView.View, true, true).
 		AddPage("modal", CreateModal(treeView, 80, 22), true, true)
-	if err := application.SetRoot(pages, true).Run(); err != nil {
-		panic(err)
-	}
+	application.SetRoot(pages, true).SetFocus(treeView)
+	//if err := application.SetRoot(pages, true).Run(); err != nil {
+	//	panic(err)
+	//}
 }
 
 func CreateArtifactView(commandInfo *command.CommandInfo) common.DoView {
@@ -52,6 +53,13 @@ func CreateArtifactView(commandInfo *command.CommandInfo) common.DoView {
 			command.DisplayFromCommand(command.PopCommand())
 		}
 	})
+	return doView
+}
+
+func GetBrowseArtifactView(commandInfo *command.CommandInfo) common.DoView {
+	doView := common.CreateMainView(nil, tview.NewTreeView(), " "+commandInfo.Command+" ", "q=Quit, esc=Back, enter=Select artifact.")
+	// Fetch artifactory URLs from config and display selection
+	// Display tree view for selected URL.
 	return doView
 }
 

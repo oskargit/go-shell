@@ -109,13 +109,13 @@ func ShowYesNoDialog(app *tview.Application, doViewParent *common.DoView, title,
 			if onYes != nil {
 				onYes()
 			}
-			app.SetRoot(doViewParent.View, true).SetFocus(doViewParent.Table)
+			app.SetRoot(doViewParent.View, true).SetFocus(doViewParent.GetFocusView())
 		}).
 		AddButton("No", func() {
 			if onNo != nil {
 				onNo()
 			}
-			app.SetRoot(doViewParent.View, true).SetFocus(doViewParent.Table)
+			app.SetRoot(doViewParent.View, true).SetFocus(doViewParent.GetFocusView())
 		}).
 		SetButtonsAlign(tview.AlignCenter)
 
@@ -123,6 +123,7 @@ func ShowYesNoDialog(app *tview.Application, doViewParent *common.DoView, title,
 	form.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape && onNo != nil {
 			onNo()
+			app.SetRoot(doViewParent.View, true).SetFocus(doViewParent.GetFocusView())
 		}
 		return event
 	})
@@ -140,10 +141,11 @@ func ShowYesNoDialog(app *tview.Application, doViewParent *common.DoView, title,
 	// Show modal
 	// If your app is already running, use SetRoot(...) and return; Run() will block if called here.
 	// This project often calls SetRoot(...).Run() for modal flows; use SetRoot when the app loop is active.
-	if err := app.SetRoot(pages, true).Run(); err != nil {
-		// fallback: just set doViewParent and focus
-		app.SetRoot(pages, true).SetFocus(form)
-	}
+	app.SetRoot(pages, true).SetFocus(form)
+	//if err := app.SetRoot(pages, true).Run(); err != nil {
+	//	// fallback: just set doViewParent and focus
+	//	app.SetRoot(pages, true).SetFocus(form)
+	//}
 }
 
 // ShowEnterTextDialog displays a centered modal with a message and Yes/No buttons.
@@ -187,11 +189,11 @@ func ShowEnterTextDialog(app *tview.Application, doViewParent *common.DoView, ti
 	pages := tview.NewPages().
 		AddPage("background", doViewParent.View, true, true).
 		AddPage("modal", modal, true, true)
-
-	if err := app.SetRoot(pages, true).Run(); err != nil {
-		// fallback: just set doViewParent and focus
-		app.SetRoot(pages, true).SetFocus(form)
-	}
+	app.SetRoot(pages, true).SetFocus(form)
+	//if err := app.SetRoot(pages, true).Run(); err != nil {
+	//	// fallback: just set doViewParent and focus
+	//	app.SetRoot(pages, true).SetFocus(form)
+	//}
 }
 
 func ShowLoginDialog(app *tview.Application, doViewParent *common.DoView, onOk func(user, password string), onCancel func()) {
@@ -233,9 +235,9 @@ func ShowLoginDialog(app *tview.Application, doViewParent *common.DoView, onOk f
 	pages := tview.NewPages().
 		AddPage("background", doViewParent.View, true, true).
 		AddPage("modal", modal, true, true)
-
-	if err := app.SetRoot(pages, true).Run(); err != nil {
-		// fallback: just set doViewParent and focus
-		app.SetRoot(pages, true).SetFocus(form)
-	}
+	app.SetRoot(pages, true).SetFocus(form)
+	//if err := app.SetRoot(pages, true).Run(); err != nil {
+	//	// fallback: just set doViewParent and focus
+	//	app.SetRoot(pages, true).SetFocus(form)
+	//}
 }

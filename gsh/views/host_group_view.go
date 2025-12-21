@@ -34,12 +34,12 @@ func GetSelectHostGroupViewForExport(commandInfo *command.CommandInfo) common.Do
 		}
 		return event
 	})
-	modalHeight := common.MinOfInt(15, doView.Table.GetRowCount()+4)
-	pages := tview.NewPages().
-		AddPage("modal", CreateModal(doView.Table, 30, modalHeight), true, true)
-	if err := common.Application.SetRoot(pages, true).Run(); err != nil {
-		panic(err)
-	}
+	//modalHeight := common.MinOfInt(15, doView.Table.GetRowCount()+4)
+	//pages := tview.NewPages().
+	//	AddPage("modal", CreateModal(doView.Table, 30, modalHeight), true, true)
+	//if err := common.Application.SetRoot(pages, true).Run(); err != nil {
+	//	panic(err)
+	//}
 	return doView
 }
 
