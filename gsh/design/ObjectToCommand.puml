@@ -12,4 +12,3 @@ certificate-operations = (goo), "certificate", (request | import | create | depl
 database-operations = (goo), "database", (backup | restore | describe)  ;
 
 @endyaml
-

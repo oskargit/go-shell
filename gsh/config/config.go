@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-const Version = "1.0.3"
+const Version = "1.0.4"
 const Author = "Oskar Hannesson"
 const BuiltOn = "2025.12.22"
 const ApplicationName = "gsh"

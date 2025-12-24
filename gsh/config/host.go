@@ -104,11 +104,11 @@ func (host *HostItem) GetHostNameWithUser() string {
 func (host *HostItem) GetSshCommand() []string {
 	var sshCommand []string
 	if host.PreCommand != "" {
-		sshCommand = append(sshCommand, GetRuntimePah(host.PreCommand), "ssh")
+		sshCommand = append(sshCommand, GetRuntimePath(host.PreCommand), "ssh")
 	} else if host.Group.PreCommand != "" {
-		sshCommand = append(sshCommand, GetRuntimePah(host.Group.PreCommand), "ssh")
+		sshCommand = append(sshCommand, GetRuntimePath(host.Group.PreCommand), "ssh")
 	} else {
-		sshCommand = append(sshCommand, GetRuntimePah("ssh"))
+		sshCommand = append(sshCommand, GetRuntimePath("ssh"))
 	}
 	if host.GetPort() != "" {
 		sshCommand = append(sshCommand, "-p", host.GetPort())
@@ -120,11 +120,11 @@ func (host *HostItem) GetSshCommand() []string {
 func (host *HostItem) GetScpCommand() []string {
 	var scpCommand []string
 	if host.PreCommand != "" {
-		scpCommand = append(scpCommand, GetRuntimePah(host.PreCommand))
+		scpCommand = append(scpCommand, GetRuntimePath(host.PreCommand))
 	} else if host.Group.PreCommand != "" {
-		scpCommand = append(scpCommand, GetRuntimePah(host.Group.PreCommand), "scp")
+		scpCommand = append(scpCommand, GetRuntimePath(host.Group.PreCommand), "scp")
 	} else {
-		scpCommand = append(scpCommand, GetRuntimePah("scp"))
+		scpCommand = append(scpCommand, GetRuntimePath("scp"))
 	}
 	if host.GetPort() != "" {
 		scpCommand = append(scpCommand, "-P", host.GetPort())
@@ -325,6 +325,13 @@ func GetHostGroupByName(name string) *HostGroup {
 
 func (host HostItem) Clone() HostItem {
 	return host
+}
+
+func (host *HostItem) IsHttpPrefix() bool {
+	if strings.HasPrefix(host.Name, "http://") || strings.HasPrefix(host.Name, "https://") {
+		return true
+	}
+	return false
 }
 
 func FindHostsByNameAndDescription(host *HostItem, description string) []*HostItem {

@@ -3,17 +3,22 @@
 
 Goto-operations = (gsh),(goto), "host";
 
-Edit-operations = (gsh), edit, ("runtime"|"location"|"group"|"credentials");
-
-New-operations = (gsh), new, ("group"|"host");
-
-Delete-operations = (gsh), delete, ("group"|"host");
-
 Export-operations = (gsh), (export), (("file","host")|("sshkey","host")|("group"));
 
 Import-operations = (gsh), (import), (("host","file")|("group"));
 
-Run-operations = (gsh),(run),"host","runnable";
+Edit-operations = (gsh), edit, ("group"|"runtime"|"location");
+'Edit-operations = (gsh), edit, ("group"|"runtime"|"location"|"credentials");
+
+Install-operations = (gsh), install, this;
+
+Version-operations = (gsh), version;
+
+About-operations = (gsh), about;
+
+'Delete-operations = (gsh), delete, ("group"|"host");
+
+'Run-operations = (gsh),(run),"host","runnable";
 'Run-operations = (gsh),(run),"host",(("install","location")|"startup"|"shutdown"|"reconfigure") ;
 
 ' Comment. Not yet implemented

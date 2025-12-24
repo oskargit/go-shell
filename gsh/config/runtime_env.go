@@ -108,7 +108,7 @@ func GetDefaultBrowser() (string, error) {
 	}
 }
 
-func GetRuntimePah(appId string) string {
+func GetRuntimePath(appId string) string {
 	if _, exist := GetMainConfig().RuntimeEnv.AppInfo[appId]; exist {
 		return GetMainConfig().RuntimeEnv.AppInfo[appId].Path
 	}

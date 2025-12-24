@@ -146,29 +146,33 @@ func executeGoToCommand() {
 		}
 		hostToUse = hostFound
 	}
-	// ssh user@host "echo password | sudo -S -u $USER command"
-	host, port := hostToUse.GetHostAndPort()
-	if hostToUse.User != "" {
-		host = hostToUse.User + "@" + host
-	}
-	isPreCommandAdded := false
-	if hostToUse.PreCommand != "" {
-		osCommand = append(osCommand, config.GetRuntimePah(hostToUse.PreCommand))
-		isPreCommandAdded = true
-	}
-	if !isPreCommandAdded && hostToUse.Group.PreCommand != "" {
-		osCommand = append(osCommand, config.GetRuntimePah(hostToUse.Group.PreCommand))
-		isPreCommandAdded = true
-	}
-	if isPreCommandAdded {
-		osCommand = append(osCommand, "ssh")
+	if hostToUse.IsHttpPrefix() {
+		osCommand = append(osCommand, config.GetRuntimePath("http"), hostToUse.Name)
 	} else {
-		osCommand = append(osCommand, config.GetRuntimePah("ssh"))
+		// ssh user@host "echo password | sudo -S -u $USER command"
+		host, port := hostToUse.GetHostAndPort()
+		if hostToUse.User != "" {
+			host = hostToUse.User + "@" + host
+		}
+		isPreCommandAdded := false
+		if hostToUse.PreCommand != "" {
+			osCommand = append(osCommand, config.GetRuntimePath("http"), hostToUse.Name)
+		} else {
+			if !isPreCommandAdded && hostToUse.Group.PreCommand != "" {
+				osCommand = append(osCommand, config.GetRuntimePath(hostToUse.Group.PreCommand))
+				isPreCommandAdded = true
+			}
+			if isPreCommandAdded {
+				osCommand = append(osCommand, "ssh")
+			} else {
+				osCommand = append(osCommand, config.GetRuntimePath("ssh"))
+			}
+			if port != "" {
+				osCommand = append(osCommand, "-p", port)
+			}
+			osCommand = append(osCommand, host)
+		}
 	}
-	if port != "" {
-		osCommand = append(osCommand, "-p", port)
-	}
-	osCommand = append(osCommand, host)
 	binary, lookErr := exec.LookPath(osCommand[0])
 	if lookErr != nil {
 		panic(lookErr)
@@ -244,9 +248,9 @@ func executeSshConfCommand() {
 	}
 	var osCommand = []string{}
 	if hostFound.PreCommand != "" {
-		osCommand = append(osCommand, config.GetRuntimePah(hostFound.PreCommand))
+		osCommand = append(osCommand, config.GetRuntimePath(hostFound.PreCommand))
 	}
-	osCommand = append(osCommand, config.GetRuntimePah("ssh-copy-id"))
+	osCommand = append(osCommand, config.GetRuntimePath("ssh-copy-id"))
 	if port != "" {
 		osCommand = append(osCommand, "-p", port)
 	}
@@ -273,12 +277,12 @@ func executeRemoteScript(commandId string) {
 	}
 	script := config.GetScriptFromHostGroup(hostInfo, commandId) // Need to think this through better
 	if hostInfo.PreCommand != "" {
-		osCommand = append(osCommand, config.GetRuntimePah(hostInfo.PreCommand))
+		osCommand = append(osCommand, config.GetRuntimePath(hostInfo.PreCommand))
 	}
 	if hostInfo.Command != "" {
-		osCommand = append(osCommand, config.GetRuntimePah(hostInfo.Command))
+		osCommand = append(osCommand, config.GetRuntimePath(hostInfo.Command))
 	} else {
-		osCommand = append(osCommand, config.GetRuntimePah("ssh"))
+		osCommand = append(osCommand, config.GetRuntimePath("ssh"))
 	}
 	osCommand = append(osCommand, host)
 	if port != "" {

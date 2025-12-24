@@ -30,16 +30,10 @@ func GetSelectHostGroupViewForExport(commandInfo *command.CommandInfo) common.Do
 				common.Application.SetRoot(doView.View, true).SetFocus(doView.Table)
 			})
 		} else if event.Key() == tcell.KeyEscape {
-			common.Application.SetRoot(doView.Table, true).SetFocus(doView.Table)
+			command.PopCommandAndSetFocusToPreviousCommandView()
 		}
 		return event
 	})
-	//modalHeight := common.MinOfInt(15, doView.Table.GetRowCount()+4)
-	//pages := tview.NewPages().
-	//	AddPage("modal", CreateModal(doView.Table, 30, modalHeight), true, true)
-	//if err := common.Application.SetRoot(pages, true).Run(); err != nil {
-	//	panic(err)
-	//}
 	return doView
 }
 
