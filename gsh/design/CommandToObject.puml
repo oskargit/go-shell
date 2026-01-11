@@ -10,7 +10,9 @@ Import-operations = (gsh), (import), (("host","file")|("group"));
 Edit-operations = (gsh), edit, ("group"|"runtime"|"location");
 'Edit-operations = (gsh), edit, ("group"|"runtime"|"location"|"credentials");
 
-Install-operations = (gsh), install, this;
+Install-operations = (gsh), install, "this";
+
+Show-operations = (gsh), show, ("version"|"about");
 
 Version-operations = (gsh), version;
 

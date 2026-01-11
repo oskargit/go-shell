@@ -95,10 +95,12 @@ func main() {
 				command.CreateCommand(command.CMD_EXECUTE, false, nil, executeInstallThisCommand, nil),
 			}),
 		}),
-		command.CreateCommand(command.CMD_VERSION, false, nil, nil, []*command.CommandInfo{
-			command.CreateCommand(command.CMD_EXECUTE, false, nil, executeVersionCommand, nil),
+		command.CreateCommand(command.CMD_SHOW, false, views.GetSubMenu, nil, []*command.CommandInfo{
+			command.CreateCommand(command.CMD_VERSION, false, nil, nil, []*command.CommandInfo{
+				command.CreateCommand(command.CMD_EXECUTE, false, nil, executeVersionCommand, nil),
+			}),
+			command.CreateCommand(command.CMD_ABOUT, false, views.GetAbout, nil, nil),
 		}),
-		command.CreateCommand(command.CMD_ABOUT, false, views.GetAbout, nil, nil),
 		command.CreateCommand(command.CMD_EXIT, false, nil, command.TerminateApp, nil),
 	)
 	command.InitTemplate([]*command.CommandInfo{

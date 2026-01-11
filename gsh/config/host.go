@@ -203,6 +203,10 @@ func SaveHostGroup(group *HostGroup) {
 	}
 }
 
+func NewHostGroup() *HostGroup {
+	return &HostGroup{}
+}
+
 func GetHostGroup(group string) *HostGroup {
 	return hostGroupsCache[group]
 }

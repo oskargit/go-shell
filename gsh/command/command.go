@@ -23,6 +23,7 @@ const CMD_EDIT = "edit"
 const CMD_RUNTIME = "runtime"
 const CMD_LOCATION = "location"
 const CMD_IMPORT = "import"
+const CMD_SHOW = "show"
 
 const OBJ_HOSTS = "hosts"
 const OBJ_GROUP = "group"

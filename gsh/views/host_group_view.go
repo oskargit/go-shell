@@ -117,9 +117,12 @@ func doImportHostGroup(doView *common.DoView, selectedResource *url.URL) {
 
 func GetSelectHostGroupViewAndEdit(commandInfo *command.CommandInfo) common.DoView {
 	table := tview.NewTable()
-	doView := common.CreateMainView(table, nil, " "+commandInfo.Command+" ", "esc=Back, e=edit group, h=edit hosts, d=delete, c=copy, v=paste, i=import, x=export, q=quit.")
+	doView := common.CreateMainView(table, nil, " "+commandInfo.Command+" ", "esc=Back, a=add group e=edit group, h=edit hosts, d=delete, c=copy, v=paste, i=import, x=export, q=quit.")
 	initSelectHostGroupView(doView.Table, "Edit Group", false, false, func(event *tcell.EventKey) *tcell.EventKey {
-		if event.Rune() == 'e' {
+		if event.Rune() == 'a' {
+			//hostGroup := config.NewHostGroup()
+			showEditHostGroupDialog(&doView.View, &doView, nil)
+		} else if event.Rune() == 'e' {
 			selectedGroupName := getSelectedHostGroup(doView.Table)
 			hostGroup := config.GetHostGroup(selectedGroupName)
 			showEditHostGroupDialog(&doView.View, &doView, hostGroup)
