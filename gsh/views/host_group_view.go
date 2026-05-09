@@ -41,9 +41,9 @@ func GetSelectHostGroupViewForImport(commandInfo *command.CommandInfo) *common.D
 	doView := common.CreateMainView(nil, tview.NewTreeView(), " "+commandInfo.Command+" ", "esc=Back, enter=Import selected group.")
 	rootUrl, err := config.GetLocationRemoteHosts()
 	if err != nil {
-		doView.MessageBar.SetText("Error: " + err.Error())
+		doView.SetMessage("Error: " + err.Error())
 	} else {
-		setupArtifactTree(doView.GetChildTreeView(), doView.MessageBar, rootUrl.String(), ".json", func(event *tcell.EventKey, selectedResource *url.URL) {
+		setupArtifactTree(doView.GetChildTreeView(), doView.GetMessageBar(), rootUrl.String(), ".json", func(event *tcell.EventKey, selectedResource *url.URL) {
 			if event.Key() == tcell.KeyEnter {
 				hostGroupName := config.GetHostGroupNamesFromPath(selectedResource.String())
 				if config.GroupExist(hostGroupName) {
@@ -72,7 +72,7 @@ func GetSelectHostGroupViewForImport(commandInfo *command.CommandInfo) *common.D
 func setupImportHostGroupSeletionView(doView *common.DoView, drawTableFunc func(doView *common.DoView, groupName string)) {
 	rootUrl, err := config.GetLocationRemoteHosts()
 	if err != nil {
-		doView.MessageBar.SetText("Error: " + err.Error())
+		doView.SetMessage("Error: " + err.Error())
 	} else {
 		if rootUrl.Scheme == "http" || rootUrl.Scheme == "https" {
 			ShowAndSelectArtifact(common.Application, rootUrl, ".json", doView, func(event *tcell.EventKey, selectedResource *url.URL) {
@@ -100,7 +100,7 @@ func setupImportHostGroupSeletionView(doView *common.DoView, drawTableFunc func(
 		} else if rootUrl.Scheme == "file" {
 			//				importedHosts, err := config.ImportHostsFromFile(url.Path)
 		} else {
-			doView.MessageBar.SetText("Unsupported URL scheme for import-hosts: " + rootUrl.Scheme)
+			doView.SetMessage("Unsupported URL scheme for import-hosts: " + rootUrl.Scheme)
 		}
 	}
 }
@@ -108,11 +108,11 @@ func setupImportHostGroupSeletionView(doView *common.DoView, drawTableFunc func(
 func doImportHostGroup(doView *common.DoView, selectedResource *url.URL) {
 	document, err := common.ImportResource(selectedResource)
 	if err != nil {
-		doView.MessageBar.SetText("Error importing hosts: " + err.Error())
+		doView.SetMessage("Error importing hosts: " + err.Error())
 		return
 	}
 	config.AddHostGroupAsBlob(document, selectedResource.String())
-	doView.MessageBar.SetText("Resource:" + selectedResource.String() + " imported.")
+	doView.SetMessage("Resource:" + selectedResource.String() + " imported.")
 }
 
 func GetSelectHostGroupViewAndEdit(commandInfo *command.CommandInfo) *common.DoView {
@@ -151,7 +151,7 @@ func GetSelectHostGroupViewAndEdit(commandInfo *command.CommandInfo) *common.DoV
 					config.AddHostGroup(clonedHostGroup)
 					redrawSelectHostGroupView(table, false, false)
 				} else {
-					doView.MessageBar.SetText("Error while copying host group: " + err.Error())
+					doView.SetMessage("Error while copying host group: " + err.Error())
 				}
 			}
 		} else if event.Rune() == 'i' {
@@ -186,7 +186,7 @@ func showEditHostsInGroupView(doView *common.DoView) {
 func executeExportHostGroup(doView *common.DoView, selectedGroupName string, redrawFunc func(doView *common.DoView, groupName string)) {
 	exportUrl, err := config.GetLocationRemoteHosts()
 	if err != nil {
-		doView.MessageBar.SetText("Error exporting resource:" + err.Error())
+		doView.SetMessage("Error exporting resource:" + err.Error())
 		redrawFunc(doView, selectedGroupName)
 		return
 	}
@@ -214,7 +214,7 @@ func executeExportHostGroup(doView *common.DoView, selectedGroupName string, red
 func doExportHostGroup(doView *common.DoView, fileUrl *url.URL, exportUrl *url.URL) {
 	blob, err := common.ReadFile(fileUrl.String())
 	if err != nil {
-		doView.MessageBar.SetText("Error when reading group file " + fileUrl.String() + "error " + err.Error())
+		doView.SetMessage("Error when reading group file " + fileUrl.String() + "error " + err.Error())
 		return
 	}
 
@@ -223,9 +223,9 @@ func doExportHostGroup(doView *common.DoView, fileUrl *url.URL, exportUrl *url.U
 		config.Password = password
 		err = common.ExportResource(exportUrl, blob)
 		if err != nil {
-			doView.MessageBar.SetText("Error when exporting resource:" + err.Error())
+			doView.SetMessage("Error when exporting resource:" + err.Error())
 		} else {
-			doView.MessageBar.SetText("Resource:" + fileUrl.String() + " exported.")
+			doView.SetMessage("Resource:" + fileUrl.String() + " exported.")
 		}
 	}, func() {
 		config.Username = ""

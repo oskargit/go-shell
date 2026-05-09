@@ -69,7 +69,7 @@ func createHostItemView(title string, viewType ViewType) *common.DoView {
 	drawHostItemTable(doView, activeGroup)
 	table.SetSelectionChangedFunc(func(row, column int) {
 		var host = getHostAtSelection(table)
-		doView.MessageBar.SetText("Host " + host.Name + " selected.")
+		doView.SetMessage("Host " + host.Name + " selected.")
 	})
 	table.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if !keysEnabled[event.Rune()] && !keysEnabled[int32(event.Key())] {
@@ -491,7 +491,7 @@ func showDeleteDialog(app *tview.Application, doView *common.DoView, host *confi
 			deleteRow(table, host)
 			config.SaveHostGroup(host.Group)
 			drawHostItemTable(doView, activeGroup)
-			doView.MessageBar.SetText("Host " + host.Name + " deleted.")
+			doView.SetMessage("Host " + host.Name + " deleted.")
 			common.Application.SetRoot(*doView.GetMainView(), true).SetFocus(doView.GetFocusView())
 		}).
 		AddButton("Cancel", func() {

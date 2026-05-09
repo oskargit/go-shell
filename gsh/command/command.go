@@ -92,7 +92,7 @@ func DisplayFromCommand(commandInfo *CommandInfo, messages ...string) {
 
 	view := commandInfo.SelectionView(commandInfo)
 	if len(messages) > 0 {
-		view.MessageBar.SetText(messages[0])
+		view.SetMessage(messages[0])
 	}
 	DisplayFromDoView(view)
 }

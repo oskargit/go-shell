@@ -33,10 +33,10 @@ func CreateArtifactView(commandInfo *command.CommandInfo) *common.DoView {
 	doView := common.CreateMainView(nil, tview.NewTreeView(), " "+commandInfo.Command+" ", "q=Quit, esc=Back, enter=Select artifact.")
 	rootUrl, err := config.GetLocationRemoteHosts()
 	if err != nil {
-		doView.MessageBar.SetText("Error: " + err.Error())
+		doView.SetMessage("Error: " + err.Error())
 		return doView
 	}
-	setupArtifactTree(doView.GetChildTreeView(), doView.MessageBar, rootUrl.String(), "", func(event *tcell.EventKey, selectedNode *url.URL) {
+	setupArtifactTree(doView.GetChildTreeView(), doView.GetMessageBar(), rootUrl.String(), "", func(event *tcell.EventKey, selectedNode *url.URL) {
 		if event.Key() == tcell.KeyEnter {
 			command.SetValueOnLastCommand(selectedNode.String())
 			currentCommand := command.GetLastCommand()

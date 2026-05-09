@@ -11,8 +11,8 @@ type DoView struct {
 	childTable     *tview.Table    // TODO Check using any here
 	childTreeView  *tview.TreeView // TODO Check using any here
 	childForm      *tview.Form     // TODO Check using any here
-	MessageBar     *tview.TextView
-	CommandTextBar *tview.TextView
+	messageBar     *tview.TextView
+	commandTextBar *tview.TextView
 }
 
 func CreateWithTable(title string, mainView *tview.Primitive, table *tview.Table) *DoView {
@@ -61,8 +61,8 @@ func CreateMainView(table *tview.Table, treeView *tview.TreeView, title string, 
 		p = mainView
 		doView = CreateWithTreeView(title, &p, treeView)
 	}
-	doView.CommandTextBar = commandBarView
-	doView.MessageBar = messageBarView
+	doView.commandTextBar = commandBarView
+	doView.messageBar = messageBarView
 
 	return doView
 }
@@ -130,4 +130,12 @@ func (doView DoView) GetChildForm() *tview.Form {
 
 func (doView DoView) GetChildTreeView() *tview.TreeView {
 	return doView.childTreeView
+}
+
+func (doView DoView) SetMessage(message string) {
+	doView.messageBar.SetText(message)
+}
+
+func (doView DoView) GetMessageBar() *tview.TextView {
+	return doView.messageBar
 }
