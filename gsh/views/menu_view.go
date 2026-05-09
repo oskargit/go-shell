@@ -11,11 +11,11 @@ import (
 
 const logo = "  ___________ __\n / ___/ __/ // /\n/ (_ /\\ \\/ _  /\n\\___/___/_//_/\n"
 
-func GetSubMenu(commandInfo *command.CommandInfo) common.DoView {
+func GetSubMenu(commandInfo *command.CommandInfo) *common.DoView {
 	table := tview.NewTable().SetFixed(1, 1)
 	table.Clear()
 	row := 0
-	menuCommands := command.GetSubCommands(commandInfo.Command)
+	menuCommands := commandInfo.SubCommands //command.GetSubCommands(commandInfo.Command)
 	for _, subCommandInfo := range menuCommands {
 		table.SetCell(row, 0, tview.NewTableCell(subCommandInfo.Command).SetTextColor(tcell.ColorYellow).SetSelectable(true))
 		row++
@@ -40,26 +40,24 @@ func GetSubMenu(commandInfo *command.CommandInfo) common.DoView {
 		SetText(logo + title)
 	width := 30
 	height := table.GetRowCount()
-	var doView common.DoView
 	centerView := tview.NewFlex().
 		SetDirection(tview.FlexRow).
 		AddItem(formItem, 5, 0, false).
 		AddItem(table, height, 0, true)
 	centerView.SetBorder(true)
-	//table.SetTitle("Menu").SetBorder(true)
-	doView.View = tview.NewFlex().
+	var mainView tview.Primitive
+	mainView = tview.NewFlex().
 		AddItem(nil, 0, 1, false).
 		AddItem(tview.NewFlex().SetDirection(tview.FlexRow).
 			AddItem(nil, 0, 1, false).
 			AddItem(centerView, height+7, 1, true).
 			AddItem(nil, 0, 1, false), width, 1, true).
 		AddItem(nil, 0, 1, false)
-	doView.Title = title
-	doView.Table = table
-	doView.Table.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+	doView := common.CreateWithTable(title, &mainView, table)
+	doView.GetChildTable().SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEnter {
-			row, _ := doView.Table.GetSelection()
-			selected := strings.ToLower(doView.Table.GetCell(row, 0).Text)
+			row, _ := doView.GetChildTable().GetSelection()
+			selected := strings.ToLower(doView.GetChildTable().GetCell(row, 0).Text)
 			commandInfo := command.FindCommandInfoInList(selected, menuCommands)
 			command.PushCommand(commandInfo)
 			if commandInfo.SelectionView == nil {

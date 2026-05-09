@@ -8,14 +8,16 @@ import (
 	"github.com/rivo/tview"
 )
 
-func CreateModal(form tview.Primitive, width, height int) tview.Primitive {
-	return tview.NewFlex().
+func CreateModal(form tview.Primitive, width, height int) *tview.Primitive {
+	var modalView tview.Primitive
+	modalView = tview.NewFlex().
 		AddItem(nil, 0, 1, false).
 		AddItem(tview.NewFlex().SetDirection(tview.FlexRow).
 			AddItem(nil, 0, 1, false).
 			AddItem(form, height, 1, true).
 			AddItem(nil, 0, 1, false), width, 1, true).
 		AddItem(nil, 0, 1, false)
+	return &modalView
 }
 
 func Contains(arr []string, item string) bool {
@@ -27,21 +29,23 @@ func Contains(arr []string, item string) bool {
 	return false
 }
 
-func CreateView(title string, table *tview.Table, width, height int) common.DoView {
-	var doView common.DoView
-	doView.View = CreateModal(table, width, height)
-	doView.Title = title
-	doView.Table = table
+func CreateView(title string, table *tview.Table, width, height int) *common.DoView {
+	//	var doView common.DoView
+	//	doView.View = CreateModal(table, width, height)
+	//	doView.Title = title
+	//	doView.childTable = table
+	doView := common.CreateWithTable(title, CreateModal(table, width, height), table)
 	table.SetBorder(true).SetTitle(title)
 	return doView
 }
 
-func CreateViewWithForm(title string, form *tview.Form, width, height int) common.DoView {
-	var doView common.DoView
-	doView.View = CreateModal(form, width, height)
-	doView.Title = title
-	doView.Table = nil
-	doView.Form = form
+func CreateViewWithForm(title string, form *tview.Form, width, height int) *common.DoView {
+	//	var doView common.DoView
+	//	doView.View = CreateModal(form, width, height)
+	//	doView.Title = title
+	//	doView.childTable = nil
+	//	doView.Form = form
+	doView := common.CreateWithForm(title, CreateModal(form, width, height), form)
 	form.SetBorder(true).SetTitle(title)
 	return doView
 }
@@ -109,13 +113,13 @@ func ShowYesNoDialog(app *tview.Application, doViewParent *common.DoView, title,
 			if onYes != nil {
 				onYes()
 			}
-			app.SetRoot(doViewParent.View, true).SetFocus(doViewParent.GetFocusView())
+			app.SetRoot(*doViewParent.GetMainView(), true).SetFocus(doViewParent.GetFocusView())
 		}).
 		AddButton("No", func() {
 			if onNo != nil {
 				onNo()
 			}
-			app.SetRoot(doViewParent.View, true).SetFocus(doViewParent.GetFocusView())
+			app.SetRoot(*doViewParent.GetMainView(), true).SetFocus(doViewParent.GetFocusView())
 		}).
 		SetButtonsAlign(tview.AlignCenter)
 
@@ -123,7 +127,7 @@ func ShowYesNoDialog(app *tview.Application, doViewParent *common.DoView, title,
 	form.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape && onNo != nil {
 			onNo()
-			app.SetRoot(doViewParent.View, true).SetFocus(doViewParent.GetFocusView())
+			app.SetRoot(*doViewParent.GetMainView(), true).SetFocus(doViewParent.GetFocusView())
 		}
 		return event
 	})
@@ -135,8 +139,8 @@ func ShowYesNoDialog(app *tview.Application, doViewParent *common.DoView, title,
 	modal := CreateModal(flex, 60, 7)
 	flex.SetBorder(true).SetTitle(title)
 	pages := tview.NewPages().
-		AddPage("background", doViewParent.View, true, true).
-		AddPage("modal", modal, true, true)
+		AddPage("background", *doViewParent.GetMainView(), true, true).
+		AddPage("modal", *modal, true, true)
 
 	// Show modal
 	// If your app is already running, use SetRoot(...) and return; Run() will block if called here.
@@ -165,13 +169,13 @@ func ShowEnterTextDialog(app *tview.Application, doViewParent *common.DoView, ti
 			if onOk != nil {
 				onOk(selectedValue)
 			}
-			app.SetRoot(doViewParent.View, true).SetFocus(doViewParent.Table)
+			app.SetRoot(*doViewParent.GetMainView(), true).SetFocus(doViewParent.GetFocusView())
 		}).
 		AddButton("Cancel", func() {
 			if onCancel != nil {
 				onCancel()
 			}
-			app.SetRoot(doViewParent.View, true).SetFocus(doViewParent.Table)
+			app.SetRoot(*doViewParent.GetMainView(), true).SetFocus(doViewParent.GetFocusView())
 		}).
 		SetButtonsAlign(tview.AlignCenter)
 
@@ -187,8 +191,8 @@ func ShowEnterTextDialog(app *tview.Application, doViewParent *common.DoView, ti
 	modal := CreateModal(flex, fieldWidth+10, 7)
 	flex.SetBorder(true).SetTitle(title)
 	pages := tview.NewPages().
-		AddPage("background", doViewParent.View, true, true).
-		AddPage("modal", modal, true, true)
+		AddPage("background", *doViewParent.GetMainView(), true, true).
+		AddPage("modal", *modal, true, true)
 	app.SetRoot(pages, true).SetFocus(form)
 	//if err := app.SetRoot(pages, true).Run(); err != nil {
 	//	// fallback: just set doViewParent and focus
@@ -211,13 +215,13 @@ func ShowLoginDialog(app *tview.Application, doViewParent *common.DoView, onOk f
 			if onOk != nil {
 				onOk(user, password)
 			}
-			app.SetRoot(doViewParent.View, true).SetFocus(doViewParent.Table)
+			app.SetRoot(*doViewParent.GetMainView(), doViewParent.IsFullscreen()).SetFocus(doViewParent.GetFocusView())
 		}).
 		AddButton("Cancel", func() {
 			if onCancel != nil {
 				onCancel()
 			}
-			app.SetRoot(doViewParent.View, true).SetFocus(doViewParent.Table)
+			app.SetRoot(*doViewParent.GetMainView(), doViewParent.IsFullscreen()).SetFocus(doViewParent.GetFocusView())
 		}).
 		SetButtonsAlign(tview.AlignCenter)
 
@@ -233,8 +237,8 @@ func ShowLoginDialog(app *tview.Application, doViewParent *common.DoView, onOk f
 	modal := CreateModal(flex, fieldWidth+14, 9)
 	flex.SetBorder(true).SetTitle("Enter credentials.")
 	pages := tview.NewPages().
-		AddPage("background", doViewParent.View, true, true).
-		AddPage("modal", modal, true, true)
+		AddPage("background", *doViewParent.GetMainView(), true, true).
+		AddPage("modal", *modal, true, true)
 	app.SetRoot(pages, true).SetFocus(form)
 	//if err := app.SetRoot(pages, true).Run(); err != nil {
 	//	// fallback: just set doViewParent and focus

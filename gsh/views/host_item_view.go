@@ -28,20 +28,20 @@ var activeGroup = HOST_GROUP_ALL
 var hostGroupInClipboard *config.HostGroup
 var filterByHost string = ""
 
-func GetHostItemViewForGoto(commandInfo *command.CommandInfo) common.DoView {
+func GetHostItemViewForGoto(commandInfo *command.CommandInfo) *common.DoView {
 	return createHostItemView(commandInfo.Command, ViewTypeGoto)
 }
 
-func GetHostItemViewForEdit(commandInfo *command.CommandInfo) common.DoView {
+func GetHostItemViewForEdit(commandInfo *command.CommandInfo) *common.DoView {
 	activeGroup = commandInfo.Value
 	return createHostItemView(commandInfo.Command, ViewTypeEdit)
 }
 
-func GetHostItemViewForImport(commandInfo *command.CommandInfo) common.DoView {
+func GetHostItemViewForImport(commandInfo *command.CommandInfo) *common.DoView {
 	return createHostItemView(commandInfo.Command, ViewTypeImport)
 }
 
-func createHostItemView(title string, viewType ViewType) common.DoView {
+func createHostItemView(title string, viewType ViewType) *common.DoView {
 	var hostInClipboard *config.HostItem = nil
 	var commandBarText string
 	keysEnabled := make(map[rune]bool)
@@ -64,9 +64,9 @@ func createHostItemView(title string, viewType ViewType) common.DoView {
 	}
 
 	doView := common.CreateMainView(tview.NewTable(), nil, " "+title+" ", commandBarText)
-	table := doView.Table
+	table := doView.GetChildTable()
 	table.SetFixed(1, 1)
-	drawHostItemTable(&doView, activeGroup)
+	drawHostItemTable(doView, activeGroup)
 	table.SetSelectionChangedFunc(func(row, column int) {
 		var host = getHostAtSelection(table)
 		doView.MessageBar.SetText("Host " + host.Name + " selected.")
@@ -86,11 +86,11 @@ func createHostItemView(title string, viewType ViewType) common.DoView {
 			command.ExecuteCommand()
 			return event
 		} else if event.Rune() == 'r' {
-			drawHostItemTable(&doView, activeGroup)
+			drawHostItemTable(doView, activeGroup)
 		} else if event.Rune() == 'g' {
-			displayTableByGroup(&doView)
+			displayTableByGroup(doView)
 		} else if event.Rune() == 'f' {
-			displayTableByFilter(&doView)
+			displayTableByFilter(doView)
 		} else if event.Rune() == 'c' {
 			hostInClipboard = getHostAtSelection(table)
 		} else if event.Rune() == 'v' && hostInClipboard != nil {
@@ -104,10 +104,10 @@ func createHostItemView(title string, viewType ViewType) common.DoView {
 			hostCopy.Group.Hosts = append(hostCopy.Group.Hosts, &hostCopy)
 			addRow(table, &hostCopy, rowSelected)
 			config.SaveHostGroup(hostCopy.Group)
-			drawHostItemTable(&doView, activeGroup)
+			drawHostItemTable(doView, activeGroup)
 		} else if event.Rune() == 'd' {
 			hostToDelete := getHostAtSelection(table)
-			showDeleteDialog(common.Application, &doView, hostToDelete)
+			showDeleteDialog(common.Application, doView, hostToDelete)
 		} else if event.Rune() == 'e' {
 			var host = getHostAtSelection(table)
 			showEditHostDialog(doView, host)
@@ -116,7 +116,7 @@ func createHostItemView(title string, viewType ViewType) common.DoView {
 			host.Id = config.FindNextId()
 			showEditHostDialog(doView, host)
 		} else if event.Rune() == 'i' {
-			setupImportHostGroupSeletionView(&doView, drawHostItemTable)
+			setupImportHostGroupSeletionView(doView, drawHostItemTable)
 		} else if event.Rune() == 'q' {
 			command.TerminateApp()
 		} else if event.Key() == tcell.KeyEscape {
@@ -150,7 +150,7 @@ func selectAndProcessImport(event *tcell.EventKey, selectedResource string, doVi
 }
 */
 
-func showEditHostDialog(doViewParent common.DoView, host *config.HostItem) {
+func showEditHostDialog(doViewParent *common.DoView, host *config.HostItem) {
 	orginalHostGroup := host.Group
 	groups := config.GetHostGroupNames()
 	groupIndex := 0
@@ -193,8 +193,11 @@ func showEditHostDialog(doViewParent common.DoView, host *config.HostItem) {
 		AddInputField("Pre-command", host.PreCommand, 30, nil, func(text string) {
 			host.PreCommand = text
 		}).
+		AddCheckbox("Use sshpass", host.UseSshPass, func(checked bool) {
+			host.UseSshPass = checked
+		}).
 		AddButton("Save", func() {
-			updateRow(doViewParent.Table, host, selectedGroupName)
+			updateRow(doViewParent.GetChildTable(), host, selectedGroupName)
 			if orginalHostGroup != nil && host.Group.Name != orginalHostGroup.Name {
 				orginalHostGroup.RemoveHost(host)
 				config.GetHostGroup(selectedGroupName).AddHost(host)
@@ -202,11 +205,11 @@ func showEditHostDialog(doViewParent common.DoView, host *config.HostItem) {
 			}
 			host.Group.AddHost(host)
 			config.SaveHostGroup(host.Group)
-			drawHostItemTable(&doViewParent, activeGroup)
-			common.Application.SetRoot(doViewParent.View, true).SetFocus(doViewParent.Table)
+			drawHostItemTable(doViewParent, activeGroup)
+			common.Application.SetRoot(*doViewParent.GetMainView(), true).SetFocus(doViewParent.GetFocusView())
 		}).
 		AddButton("Cancel", func() {
-			common.Application.SetRoot(doViewParent.View, true).SetFocus(doViewParent.Table)
+			common.Application.SetRoot(*doViewParent.GetMainView(), true).SetFocus(doViewParent.GetFocusView())
 		})
 	form.GetFormItemByLabel("id").(*tview.InputField).
 		SetFieldBackgroundColor(tview.Styles.PrimitiveBackgroundColor).
@@ -214,14 +217,14 @@ func showEditHostDialog(doViewParent common.DoView, host *config.HostItem) {
 	form.SetBorder(true).SetTitle("Edit HostItem")
 	form.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
-			common.Application.SetRoot(doViewParent.View, true).SetFocus(doViewParent.Table)
+			common.Application.SetRoot(*doViewParent.GetMainView(), true).SetFocus(doViewParent.GetFocusView())
 		}
 		return event
 	})
 	pages := tview.NewPages().
-		AddPage("background", doViewParent.View, true, true).
-		AddPage("modal", CreateModal(form, 80, 22), true, true)
-	doViewParent.Table.Blur()
+		AddPage("background", *doViewParent.GetMainView(), true, true).
+		AddPage("modal", *CreateModal(form, 80, 22), true, true)
+	doViewParent.GetChildTable().Blur()
 	common.Application.SetRoot(pages, true).SetFocus(form)
 	//if err := common.Application.SetRoot(pages, true).Run(); err != nil {
 	//	panic(err)
@@ -269,26 +272,26 @@ func showEditHostGroupDialog(parentView *tview.Primitive, doView *common.DoView,
 						config.SaveHostGroup(hostGroup)
 						config.DeleteHostGroupByName(hostGroupNameOld)
 						config.LoadHostGroups()
-						redrawSelectHostGroupView(doView.Table, false, false)
-						common.Application.SetRoot(*parentView, true).SetFocus(doView.Table)
+						redrawSelectHostGroupView(doView.GetChildTable(), false, false)
+						common.Application.SetRoot(*parentView, true).SetFocus(doView.GetFocusView())
 					}, func() {
 						setupFieldsForEditHostGroup(hostGroup, "Rename of group canceled.", form)
 					})
 				} else {
 					config.SaveHostGroup(hostGroup)
 					config.LoadHostGroups()
-					redrawSelectHostGroupView(doView.Table, false, false)
-					common.Application.SetRoot(*parentView, true).SetFocus(doView.Table)
+					redrawSelectHostGroupView(doView.GetChildTable(), false, false)
+					common.Application.SetRoot(*parentView, true).SetFocus(doView.GetFocusView())
 				}
 			}
 
 		}).
 		AddButton("Cancel", func() {
-			common.Application.SetRoot(doView.View, true).SetFocus(doView.Table)
+			common.Application.SetRoot(*doView.GetMainView(), true).SetFocus(doView.GetFocusView())
 		}).
 		SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 			if event.Key() == tcell.KeyEscape {
-				common.Application.SetRoot(doView.View, true).SetFocus(doView.Table)
+				common.Application.SetRoot(*doView.GetMainView(), true).SetFocus(doView.GetFocusView())
 			}
 			return event
 		})
@@ -296,9 +299,9 @@ func showEditHostGroupDialog(parentView *tview.Primitive, doView *common.DoView,
 		SetBorder(true).
 		SetTitle(formTitle)
 	pages := tview.NewPages().
-		AddPage("background", doView.View, true, true).
-		AddPage("modal", CreateModal(form, 80, 15), true, true)
-	doView.Table.Blur()
+		AddPage("background", *doView.GetMainView(), true, true).
+		AddPage("modal", *CreateModal(form, 80, 17), true, true)
+	doView.GetChildTable().Blur()
 	common.Application.SetRoot(pages, true).SetFocus(form)
 	//if err := common.Application.SetRoot(pages, true).Run(); err != nil {
 	//	panic(err)
@@ -323,6 +326,9 @@ func setupFieldsForEditHostGroup(hostGroup *config.HostGroup, errorMessage strin
 		AddInputField("Pre-command", hostGroup.PreCommand, 60, nil, func(text string) {
 			hostGroup.PreCommand = text
 		}).
+		AddCheckbox("Use sshpass", hostGroup.UseSshPass, func(checked bool) {
+			hostGroup.UseSshPass = checked
+		}).
 		AddInputField("Error", errorMessage, 60, nil, nil)
 	form.GetFormItemByLabel("Error").(*tview.InputField).
 		SetFieldBackgroundColor(tview.Styles.PrimitiveBackgroundColor).
@@ -342,9 +348,9 @@ func displayTableByGroup(doView *common.DoView) {
 				common.SetSubtitle(*doView, activeGroup)
 			}
 			drawHostItemTable(doView, activeGroup)
-			common.Application.SetRoot(doView.View, true).SetFocus(doView.Table)
+			common.Application.SetRoot(*doView.GetMainView(), true).SetFocus(doView.GetFocusView())
 		} else if event.Key() == tcell.KeyEscape {
-			common.Application.SetRoot(doView.View, true).SetFocus(doView.Table)
+			common.Application.SetRoot(*doView.GetMainView(), true).SetFocus(doView.GetFocusView())
 		}
 		return event
 	})
@@ -354,13 +360,10 @@ func displayTableByGroup(doView *common.DoView) {
 		SetSeparator(' ')
 	groupTable.SetBorder(true).SetTitle("Select Group")
 	pages := tview.NewPages().
-		AddPage("background", doView.View, true, true).
-		AddPage("modal", CreateModal(groupTable, 20, modalHeight), true, true)
-	doView.Table.Blur()
+		AddPage("background", *doView.GetMainView(), true, true).
+		AddPage("modal", *CreateModal(groupTable, 30, modalHeight), true, true)
+	doView.GetChildTable().Blur()
 	common.Application.SetRoot(pages, true).SetFocus(groupTable)
-	//if err := common.Application.SetRoot(pages, true).Run(); err != nil {
-	//	panic(err)
-	//}
 }
 
 func getSelectedHostGroup(table *tview.Table) string {
@@ -373,11 +376,11 @@ func displayTableByFilter(doView *common.DoView) {
 	ShowEnterTextDialog(common.Application, doView, "Filter by hostname", "Host", filterByHost, func(selectedValue string) {
 		filterByHost = selectedValue
 		drawHostItemTable(doView, activeGroup)
-		common.Application.SetRoot(doView.View, true).SetFocus(doView.Table)
+		common.Application.SetRoot(*doView.GetMainView(), true).SetFocus(doView.GetFocusView())
 	}, func() {
 		filterByHost = ""
 		drawHostItemTable(doView, activeGroup)
-		common.Application.SetRoot(doView.View, true).SetFocus(doView.Table)
+		common.Application.SetRoot(*doView.GetMainView(), true).SetFocus(doView.GetFocusView())
 	})
 }
 
@@ -447,7 +450,7 @@ func setRow(table *tview.Table, host *config.HostItem, row int) {
 }
 
 func drawHostItemTable(doView *common.DoView, groupName string) {
-	table := doView.Table
+	table := doView.GetChildTable()
 	table.Clear()
 	table.SetBorder(true) //.SetTitle("Go2 some place")
 	table.SetCell(0, 0, tview.NewTableCell("Nr.").SetTextColor(tcell.ColorYellow).SetSelectable(false))
@@ -476,7 +479,7 @@ func drawHostItemTable(doView *common.DoView, groupName string) {
 }
 
 func showDeleteDialog(app *tview.Application, doView *common.DoView, host *config.HostItem) {
-	table := doView.Table
+	table := doView.GetChildTable()
 	form := tview.NewForm().
 		SetButtonsAlign(tview.AlignCenter).
 		AddTextView("id", strconv.Itoa(host.Id), 20, 1, true, false).
@@ -489,21 +492,21 @@ func showDeleteDialog(app *tview.Application, doView *common.DoView, host *confi
 			config.SaveHostGroup(host.Group)
 			drawHostItemTable(doView, activeGroup)
 			doView.MessageBar.SetText("Host " + host.Name + " deleted.")
-			common.Application.SetRoot(doView.View, true).SetFocus(doView.Table)
+			common.Application.SetRoot(*doView.GetMainView(), true).SetFocus(doView.GetFocusView())
 		}).
 		AddButton("Cancel", func() {
-			common.Application.SetRoot(doView.View, true).SetFocus(doView.Table)
+			common.Application.SetRoot(*doView.GetMainView(), true).SetFocus(doView.GetFocusView())
 		})
 	form.SetBorder(true).SetTitle("Edit HostItem")
 	form.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape || event.Rune() == 'q' {
-			common.Application.SetRoot(doView.View, true).SetFocus(doView.Table)
+			common.Application.SetRoot(*doView.GetMainView(), true).SetFocus(doView.GetFocusView())
 		}
 		return event
 	})
 	pages := tview.NewPages().
 		AddPage("background", table, true, true).
-		AddPage("modal", CreateModal(form, 50, 13), true, true)
+		AddPage("modal", *CreateModal(form, 50, 13), true, true)
 	app.SetRoot(pages, true).SetFocus(form)
 	//if err := app.SetRoot(pages, true).Run(); err != nil {
 	//	panic(err)

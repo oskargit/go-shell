@@ -40,8 +40,11 @@ const CMD_INSTALL = "install"
 const OBJ_THIS = "this"
 const CMD_BROWSE = "browse"
 const OBJ_ARTIFACT = "artifact"
+const OBJ_SSHPASS = "sshpass"
+const CMD_CREATE = "create"
+const CMD_DELETE = "delete"
 
-type CommandViewFunc func(commandInfo *CommandInfo) common.DoView
+type CommandViewFunc func(commandInfo *CommandInfo) *common.DoView
 type CommandExecFunc func()
 
 type CommandInfo struct {
@@ -59,6 +62,7 @@ type CommandInfo struct {
 // var App *tview.Application
 var CommandStack []*CommandInfo
 var commandTemplate []*CommandInfo
+var CommandInfoMap []*CommandInfo
 
 func CreateCommand(command string, valueNeeded bool, view CommandViewFunc, commandExecFunc CommandExecFunc, subCommands []*CommandInfo) *CommandInfo {
 	commandInfo := CommandInfo{}
@@ -90,13 +94,13 @@ func DisplayFromCommand(commandInfo *CommandInfo, messages ...string) {
 	if len(messages) > 0 {
 		view.MessageBar.SetText(messages[0])
 	}
-	DisplayFromDoView(&view)
+	DisplayFromDoView(view)
 }
 
 var isApplicationRunDone = false
 
 func DisplayFromDoView(doView *common.DoView) {
-	common.Application.SetRoot(doView.View, true).SetFocus(doView.GetFocusView())
+	common.Application.SetRoot(*doView.GetMainView(), true).SetFocus(doView.GetFocusView())
 	//if doView.Table != nil {
 	//	common.Application.SetRoot(doView.View, true).SetFocus(doView.Table) //.Run()
 	//} else if doView.TreeView != nil {
@@ -112,7 +116,7 @@ func DisplayFromDoView(doView *common.DoView) {
 
 func FindCommandInfo(selected string) *CommandInfo {
 	mainMenuCommand := FindCommandInfoInList(CMD_MENU, commandTemplate)
-	if selected == CMD_MENU { // TODO Need abetter solution to this
+	if selected == CMD_MENU { // TODO Need a better solution to this
 		return mainMenuCommand
 	}
 	return FindCommandInfoInList(selected, mainMenuCommand.SubCommands)
@@ -207,7 +211,7 @@ func PopCommand() *CommandInfo {
 func PopCommandAndSetFocusToPreviousCommandView() {
 	commandInfo := PopCommand()
 	parentDoView := commandInfo.SelectionView(commandInfo)
-	common.Application.SetRoot(parentDoView.View, true).SetFocus(parentDoView.View)
+	common.Application.SetRoot(*parentDoView.GetMainView(), true).SetFocus(*parentDoView.GetMainView())
 }
 
 func SetValueOnLastCommand(value string) {

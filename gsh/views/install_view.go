@@ -8,7 +8,7 @@ import (
 	"github.com/rivo/tview"
 )
 
-func GetInstallView(commandInfo *command.CommandInfo) common.DoView {
+func GetInstallView(commandInfo *command.CommandInfo) *common.DoView {
 	fieldWidth := 40
 	labelWidth := 25
 	installDirs := common.GetInstallDirs()

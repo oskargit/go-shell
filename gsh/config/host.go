@@ -17,6 +17,7 @@ type HostGroup struct {
 	PreCommand  string      `json:"preCommand"`
 	Hosts       []*HostItem `json:"hosts"`
 	Scripts     []Script    `json:"scripts"`
+	UseSshPass  bool        `json:"useSshPass,omitempty"`
 }
 
 type HostItem struct {
@@ -29,7 +30,7 @@ type HostItem struct {
 	//	Sudoer      string `json:"sudoer"`      // Hide for now, nothing implemented yet
 	Command    string `json:"command,omitempty"`    // Optional, to overwrite group command
 	PreCommand string `json:"preCommand,omitempty"` // Optional, to overwrite group precommand
-	//	Environment string `json:"environment"` // Not used, drop
+	UseSshPass bool   `json:"useSshPass,omitempty"`
 }
 
 type Script struct {
@@ -425,4 +426,16 @@ func GroupExist(hostGroupName string) bool {
 		}
 	}
 	return false
+}
+
+func FindHostGroupByName(hostGroupNameProvided string) []*HostGroup {
+	hostGroups := []*HostGroup{}
+	//fmt.Println("Debug: FindHostGroupByName=", hostProvided)
+	for _, hostGroup := range hostGroupsCache {
+		if strings.Contains(hostGroup.Name, hostGroupNameProvided) {
+			//fmt.Println("Debug: Adding", host)
+			hostGroups = append(hostGroups, hostGroup)
+		}
+	}
+	return hostGroups
 }

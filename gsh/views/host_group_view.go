@@ -15,19 +15,19 @@ import (
 	"github.com/rivo/tview"
 )
 
-func GetSelectHostGroupViewForExport(commandInfo *command.CommandInfo) common.DoView {
+func GetSelectHostGroupViewForExport(commandInfo *command.CommandInfo) *common.DoView {
 	doView := common.CreateMainView(tview.NewTable(), nil, " "+commandInfo.Command+" ", "esc=Back, enter=Import selected group.")
-	initSelectHostGroupView(doView.Table, "Select Group", false, true, func(event *tcell.EventKey) *tcell.EventKey {
+	initSelectHostGroupView(doView.GetChildTable(), "Select Group", false, true, func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEnter {
-			commandInfo.Value = getSelectedHostGroup(doView.Table)
-			ShowLoginDialog(common.Application, &doView, func(user, password string) {
+			commandInfo.Value = getSelectedHostGroup(doView.GetChildTable())
+			ShowLoginDialog(common.Application, doView, func(user, password string) {
 				config.Username = user
 				config.Password = password
 				command.ExecuteCommand()
 			}, func() {
 				config.Username = ""
 				config.Password = ""
-				common.Application.SetRoot(doView.View, true).SetFocus(doView.Table)
+				common.Application.SetRoot(*doView.GetMainView(), true).SetFocus(doView.GetChildTable())
 			})
 		} else if event.Key() == tcell.KeyEscape {
 			command.PopCommandAndSetFocusToPreviousCommandView()
@@ -37,17 +37,17 @@ func GetSelectHostGroupViewForExport(commandInfo *command.CommandInfo) common.Do
 	return doView
 }
 
-func GetSelectHostGroupViewForImport(commandInfo *command.CommandInfo) common.DoView {
+func GetSelectHostGroupViewForImport(commandInfo *command.CommandInfo) *common.DoView {
 	doView := common.CreateMainView(nil, tview.NewTreeView(), " "+commandInfo.Command+" ", "esc=Back, enter=Import selected group.")
 	rootUrl, err := config.GetLocationRemoteHosts()
 	if err != nil {
 		doView.MessageBar.SetText("Error: " + err.Error())
 	} else {
-		setupArtifactTree(doView.TreeView, doView.MessageBar, rootUrl.String(), ".json", func(event *tcell.EventKey, selectedResource *url.URL) {
+		setupArtifactTree(doView.GetChildTreeView(), doView.MessageBar, rootUrl.String(), ".json", func(event *tcell.EventKey, selectedResource *url.URL) {
 			if event.Key() == tcell.KeyEnter {
 				hostGroupName := config.GetHostGroupNamesFromPath(selectedResource.String())
 				if config.GroupExist(hostGroupName) {
-					ShowYesNoDialog(common.Application, &doView, "Import HostItem Group", fmt.Sprintf("Host group with name '%s' already exists. Overwrite ?", hostGroupName),
+					ShowYesNoDialog(common.Application, doView, "Import HostItem Group", fmt.Sprintf("Host group with name '%s' already exists. Overwrite ?", hostGroupName),
 						func() {
 							command.SetValueOnLastCommand(selectedResource.String())
 							command.ExecuteCommand()
@@ -115,32 +115,32 @@ func doImportHostGroup(doView *common.DoView, selectedResource *url.URL) {
 	doView.MessageBar.SetText("Resource:" + selectedResource.String() + " imported.")
 }
 
-func GetSelectHostGroupViewAndEdit(commandInfo *command.CommandInfo) common.DoView {
+func GetSelectHostGroupViewAndEdit(commandInfo *command.CommandInfo) *common.DoView {
 	table := tview.NewTable()
 	doView := common.CreateMainView(table, nil, " "+commandInfo.Command+" ", "esc=Back, a=add group e=edit group, h=edit hosts, d=delete, c=copy, v=paste, i=import, x=export, q=quit.")
-	initSelectHostGroupView(doView.Table, "Edit Group", false, false, func(event *tcell.EventKey) *tcell.EventKey {
+	initSelectHostGroupView(doView.GetChildTable(), "Edit Group", false, false, func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Rune() == 'a' {
 			//hostGroup := config.NewHostGroup()
-			showEditHostGroupDialog(&doView.View, &doView, nil)
+			showEditHostGroupDialog(doView.GetMainView(), doView, nil)
 		} else if event.Rune() == 'e' {
-			selectedGroupName := getSelectedHostGroup(doView.Table)
+			selectedGroupName := getSelectedHostGroup(doView.GetChildTable())
 			hostGroup := config.GetHostGroup(selectedGroupName)
-			showEditHostGroupDialog(&doView.View, &doView, hostGroup)
+			showEditHostGroupDialog(doView.GetMainView(), doView, hostGroup)
 		} else if event.Rune() == 'd' {
 			hostGroupToDelete := getGroupAtSelection(table)
-			ShowYesNoDialog(common.Application, &doView, "Delete HostItem Group", fmt.Sprintf("Are you sure you want to delete host group '%s'?", hostGroupToDelete.Name),
+			ShowYesNoDialog(common.Application, doView, "Delete HostItem Group", fmt.Sprintf("Are you sure you want to delete host group '%s'?", hostGroupToDelete.Name),
 				func() {
 					config.DeleteHostGroup(hostGroupToDelete)
 					redrawSelectHostGroupView(table, false, false)
-					common.Application.SetRoot(doView.View, true).SetFocus(doView.Table)
+					common.Application.SetRoot(*doView.GetMainView(), true).SetFocus(doView.GetFocusView())
 				}, func() {
 					redrawSelectHostGroupView(table, false, false)
-					common.Application.SetRoot(doView.View, true).SetFocus(doView.Table)
+					common.Application.SetRoot(*doView.GetMainView(), true).SetFocus(doView.GetFocusView())
 				})
 		} else if event.Rune() == 'q' {
 			command.TerminateApp()
 		} else if event.Rune() == 'c' {
-			selectedGroupName := getSelectedHostGroup(doView.Table)
+			selectedGroupName := getSelectedHostGroup(doView.GetChildTable())
 			hostGroupInClipboard = config.GetHostGroup(selectedGroupName)
 		} else if event.Rune() == 'v' {
 			if hostGroupInClipboard != nil {
@@ -155,16 +155,16 @@ func GetSelectHostGroupViewAndEdit(commandInfo *command.CommandInfo) common.DoVi
 				}
 			}
 		} else if event.Rune() == 'i' {
-			setupImportHostGroupSeletionView(&doView, func(doView *common.DoView, groupName string) {
+			setupImportHostGroupSeletionView(doView, func(doView *common.DoView, groupName string) {
 				redrawSelectHostGroupView(table, false, false)
 			})
 		} else if event.Rune() == 'x' {
-			selectedGroupName := getSelectedHostGroup(doView.Table)
-			executeExportHostGroup(&doView, selectedGroupName, func(doView *common.DoView, groupName string) {
+			selectedGroupName := getSelectedHostGroup(doView.GetChildTable())
+			executeExportHostGroup(doView, selectedGroupName, func(doView *common.DoView, groupName string) {
 				redrawSelectHostGroupView(table, false, false)
 			})
 		} else if event.Rune() == 'h' {
-			showEditHostsInGroupView(&doView) /*func(doView *common.DoView, groupName string) {
+			showEditHostsInGroupView(doView) /*func(doView *common.DoView, groupName string) {
 				redrawSelectHostGroupView(table, false, false)
 			}*/
 		} else if event.Key() == tcell.KeyEscape {
@@ -176,7 +176,7 @@ func GetSelectHostGroupViewAndEdit(commandInfo *command.CommandInfo) common.DoVi
 }
 
 func showEditHostsInGroupView(doView *common.DoView) {
-	selectedGroupName := getSelectedHostGroup(doView.Table)
+	selectedGroupName := getSelectedHostGroup(doView.GetChildTable())
 	newCommand := command.CreateCommand(command.CMD_HOST, false, GetHostItemViewForEdit, nil, nil)
 	newCommand.Value = selectedGroupName
 	command.PushCommand(newCommand)
@@ -230,7 +230,7 @@ func doExportHostGroup(doView *common.DoView, fileUrl *url.URL, exportUrl *url.U
 	}, func() {
 		config.Username = ""
 		config.Password = ""
-		common.Application.SetRoot(doView.View, true).SetFocus(doView.Table)
+		common.Application.SetRoot(*doView.GetMainView(), true).SetFocus(doView.GetFocusView())
 	})
 }
 
@@ -264,6 +264,7 @@ func redrawSelectHostGroupView(table *tview.Table, includeAll, singleColumn bool
 		table.SetCell(0, 3, tview.NewTableCell("PreCommand").SetTextColor(tcell.ColorYellow).SetSelectable(false))
 		table.SetCell(0, 4, tview.NewTableCell("User").SetTextColor(tcell.ColorYellow).SetSelectable(false))
 		table.SetCell(0, 5, tview.NewTableCell("Hosts").SetTextColor(tcell.ColorYellow).SetSelectable(false))
+		table.SetCell(0, 6, tview.NewTableCell("Use sshpass").SetTextColor(tcell.ColorYellow).SetSelectable(false))
 	}
 
 	for row, group := range groups {
@@ -278,6 +279,7 @@ func redrawSelectHostGroupView(table *tview.Table, includeAll, singleColumn bool
 			table.SetCell(row+1, 3, tview.NewTableCell(group.PreCommand).SetAlign(tview.AlignLeft))
 			table.SetCell(row+1, 4, tview.NewTableCell(group.User).SetAlign(tview.AlignLeft))
 			table.SetCell(row+1, 5, tview.NewTableCell(strconv.Itoa(len(group.Hosts))).SetAlign(tview.AlignRight))
+			table.SetCell(row+1, 6, tview.NewTableCell(strconv.FormatBool(group.UseSshPass)).SetAlign(tview.AlignRight))
 		}
 	}
 }

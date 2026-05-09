@@ -10,7 +10,7 @@ import (
 	"github.com/rivo/tview"
 )
 
-func GetAbout(_ *command.CommandInfo) common.DoView {
+func GetAbout(_ *command.CommandInfo) *common.DoView {
 	fieldWidth := 30
 	description := config.Description
 	fieldDescriptionHeight := utf8.RuneCountInString(description)/fieldWidth + 2
@@ -26,7 +26,7 @@ func GetAbout(_ *command.CommandInfo) common.DoView {
 	viewWidth := 15 + fieldWidth
 	viewHeight := (form.GetFormItemCount()+form.GetButtonCount())*2 + fieldDescriptionHeight + 2
 	doView := CreateViewWithForm("About", form, viewWidth, viewHeight)
-	doView.Form.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+	doView.GetChildForm().SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
 			command.PopCommandAndSetFocusToPreviousCommandView()
 		} else if event.Rune() == 'q' {

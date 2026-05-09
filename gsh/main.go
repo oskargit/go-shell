@@ -19,29 +19,37 @@ var addBrowse = false
 
 func main() {
 	common.InitApplication()
-	var commandInfo []*command.CommandInfo
+	//	var commandInfoMap []*command.CommandInfo
 
-	commandInfo = append(commandInfo, command.CreateCommand(command.CMD_GOTO, true, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
+	command.CommandInfoMap = append(command.CommandInfoMap, command.CreateCommand(command.CMD_GOTO, true, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
 		command.CreateCommand(command.CMD_EXECUTE, false, nil, executeGoToCommand, nil),
 	}),
 	)
 
-	commandInfo = append(commandInfo, command.CreateCommand(command.CMD_EXPORT, false, views.GetSubMenu, nil, []*command.CommandInfo{
+	command.CommandInfoMap = append(command.CommandInfoMap, command.CreateCommand(command.CMD_EXPORT, false, views.GetSubMenu, nil, []*command.CommandInfo{
 		command.CreateCommand(command.CMD_FILE, true, views.GetSelectFilesView, nil, []*command.CommandInfo{
 			command.CreateCommand(command.CMD_TO, true, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
 				command.CreateCommand(command.CMD_EXECUTE, false, nil, executeExportFileCommand, nil),
 			}),
 		}),
-		command.CreateCommand(command.CMD_SSH_KEY, true, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
-			command.CreateCommand(command.CMD_EXECUTE, false, nil, executeSshConfCommand, nil),
+		command.CreateCommand(command.CMD_SSH_KEY, false, views.GetSubMenu, nil, []*command.CommandInfo{
+			command.CreateCommand(command.CMD_HOST, true, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
+				command.CreateCommand(command.CMD_EXECUTE, false, nil, executeExportSshToHostItemCommand, nil),
+			}),
+			command.CreateCommand(command.OBJ_GROUP, true, views.GetSelectHostGroupViewForExport, nil, []*command.CommandInfo{
+				command.CreateCommand(command.CMD_EXECUTE, false, nil, executeExportSshToHostGroupCommand, nil),
+			}),
 		}),
+		//command.CreateCommand(command.CMD_SSH_KEY, true, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
+		//	command.CreateCommand(command.CMD_EXECUTE, false, nil, executeSshConfCommand, nil),
+		//}),
 		command.CreateCommand(command.OBJ_GROUP, true, views.GetSelectHostGroupViewForExport, nil, []*command.CommandInfo{
 			command.CreateCommand(command.CMD_EXECUTE, false, nil, executeExportGroupCommand, nil),
 		}),
 	}),
 	)
 
-	commandInfo = append(commandInfo, command.CreateCommand(command.CMD_IMPORT, false, views.GetSubMenu, nil, []*command.CommandInfo{
+	command.CommandInfoMap = append(command.CommandInfoMap, command.CreateCommand(command.CMD_IMPORT, false, views.GetSubMenu, nil, []*command.CommandInfo{
 		command.CreateCommand(command.CMD_FROM, true, views.GetHostItemViewForImport, nil, []*command.CommandInfo{
 			command.CreateCommand(command.CMD_FILE, true, views.GetSelectFilesView, nil, []*command.CommandInfo{
 				command.CreateCommand(command.CMD_EXECUTE, false, nil, executeImportFileCommand, nil),
@@ -53,17 +61,22 @@ func main() {
 	}),
 	)
 
-	commandInfo = append(commandInfo, command.CreateCommand(command.CMD_EDIT, false, views.GetSubMenu, nil, []*command.CommandInfo{
+	command.CommandInfoMap = append(command.CommandInfoMap, command.CreateCommand(command.CMD_EDIT, false, views.GetSubMenu, nil, []*command.CommandInfo{
 		command.CreateCommand(command.OBJ_GROUP, true, views.GetSelectHostGroupViewAndEdit, nil, nil),
 		command.CreateCommand(command.CMD_RUNTIME, false, views.GetRuntimeConfigView, nil, nil),
 		command.CreateCommand(command.CMD_LOCATION, true, views.GetLocationConfigView, nil, []*command.CommandInfo{
 			command.CreateCommand(command.CMD_EXECUTE, false, nil, executeEditLocationCommand, nil),
 		}),
+		command.CreateCommand(command.OBJ_SSHPASS, false, views.GetSubMenu, nil, []*command.CommandInfo{
+			command.CreateCommand(command.CMD_CREATE, true, views.EditSshPassConfigView, nil, nil),
+			command.CreateCommand(command.CMD_EDIT, true, views.EditSshPassConfigView, nil, nil),
+			command.CreateCommand(command.CMD_DELETE, true, views.EditSshPassConfigView, nil, nil),
+		}),
 	}),
 	)
 
 	if addRun {
-		commandInfo = append(commandInfo, command.CreateCommand(command.CMD_RUN, false, views.GetSubMenu, nil,
+		command.CommandInfoMap = append(command.CommandInfoMap, command.CreateCommand(command.CMD_RUN, false, views.GetSubMenu, nil,
 			[]*command.CommandInfo{
 				command.CreateCommand(command.CMD_KIT_INSTALL, true, views.CreateArtifactView, nil, []*command.CommandInfo{
 					command.CreateCommand(command.CMD_ON, true, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
@@ -83,13 +96,13 @@ func main() {
 		)
 	}
 	if addBrowse {
-		commandInfo = append(commandInfo,
+		command.CommandInfoMap = append(command.CommandInfoMap,
 			command.CreateCommand(command.CMD_BROWSE, false, nil, nil, []*command.CommandInfo{
 				command.CreateCommand(command.OBJ_ARTIFACT, false, views.GetBrowseArtifactView, nil, nil),
 			}),
 		)
 	}
-	commandInfo = append(commandInfo,
+	command.CommandInfoMap = append(command.CommandInfoMap,
 		command.CreateCommand(command.CMD_INSTALL, false, views.GetSubMenu, nil, []*command.CommandInfo{
 			command.CreateCommand(command.OBJ_THIS, true, views.GetInstallView, nil, []*command.CommandInfo{
 				command.CreateCommand(command.CMD_EXECUTE, false, nil, executeInstallThisCommand, nil),
@@ -104,7 +117,7 @@ func main() {
 		command.CreateCommand(command.CMD_EXIT, false, nil, command.TerminateApp, nil),
 	)
 	command.InitTemplate([]*command.CommandInfo{
-		command.CreateCommand(command.CMD_MENU, false, views.GetSubMenu, nil, commandInfo), //[]*command.CommandInfo{
+		command.CreateCommand(command.CMD_MENU, false, views.GetSubMenu, nil, command.CommandInfoMap), //[]*command.CommandInfo{
 	})
 
 	config.LoadConfig()
@@ -119,19 +132,34 @@ func main() {
 	return
 }
 
-func validateHostAndSelect(hostProvided string) (*config.HostItem, bool) {
-	hostsFound := config.FindHostByFilter(hostProvided)
+func validateHostAndSelect(hostItemProvided string) (*config.HostItem, bool) {
+	hostsFound := config.FindHostByFilter(hostItemProvided)
 	if len(hostsFound) == 0 {
 		println("HostItem not found")
-		command.DisplayFromCommand(command.GetLastCommand(), "HostItem "+hostProvided+" not found")
+		command.DisplayFromCommand(command.GetLastCommand(), "HostItem "+hostItemProvided+" not found")
 		return nil, true
 	} else if len(hostsFound) > 1 {
 		println("Multiple hosts found")
-		views.SetFilterByHost(hostProvided)
-		command.DisplayFromCommand(command.GetLastCommand(), "Multiple hosts found with "+hostProvided+" in its name.")
+		views.SetFilterByHost(hostItemProvided)
+		command.DisplayFromCommand(command.GetLastCommand(), "Multiple hosts found with "+hostItemProvided+" in its name.")
 		return nil, true
 	}
 	return hostsFound[0], false
+}
+
+func validateHostGroupAndSelect(hostGroupProvided string) (*config.HostGroup, bool) {
+	hostGroupFound := config.FindHostGroupByName(hostGroupProvided)
+	if len(hostGroupFound) == 0 {
+		println("Group not found")
+		command.DisplayFromCommand(command.GetLastCommand(), "HostItem "+hostGroupProvided+" not found")
+		return nil, true
+	} else if len(hostGroupFound) > 1 {
+		println("Multiple groups found")
+		//views.SetFilterByHost(hostGroupProvided)
+		command.DisplayFromCommand(command.GetLastCommand(), "Multiple hosts found with "+hostGroupProvided+" in its name.")
+		return nil, true
+	}
+	return hostGroupFound[0], false
 }
 
 func executeGoToCommand() {
@@ -237,37 +265,119 @@ func executeImportFileCommand() {
 	os.Exit(0)
 }
 
-func executeSshConfCommand() {
+func executeExportSshToHostGroupCommand() {
 	command.PrintCommand()
-	hostProvided := command.GetValueForCommand(command.CMD_SSH_KEY)
-	hostFound, isError := validateHostAndSelect(hostProvided)
+	hostGroupProvided := command.GetValueForCommand(command.OBJ_GROUP)
+	hostGroupFound, isError := validateHostGroupAndSelect(hostGroupProvided)
 	if isError {
 		return
 	}
-	host, port := hostFound.GetHostAndPort()
-	if hostFound.User != "" {
-		host = hostFound.User + "@" + host
-	}
-	var osCommand = []string{}
-	if hostFound.PreCommand != "" {
-		osCommand = append(osCommand, config.GetRuntimePath(hostFound.PreCommand))
-	}
-	osCommand = append(osCommand, config.GetRuntimePath("ssh-copy-id"))
-	if port != "" {
-		osCommand = append(osCommand, "-p", port)
-	}
-	osCommand = append(osCommand, host)
-	common.Application.Stop()
-	cmd := exec.Command(osCommand[0], osCommand[1:]...)
-	command.PrintRawCommand(cmd)
-	output, err := cmd.CombinedOutput()
-	if err != nil {
-		fmt.Println("Error:", err, "-", string(output))
-		os.Exit(cmd.ProcessState.ExitCode())
+	executeSshExport(hostGroupFound.Hosts)
+}
+
+func executeSshExport(hostItems []*config.HostItem) {
+	for _, hostFound := range hostItems {
+		host, port := hostFound.GetHostAndPort()
+		if hostFound.User != "" {
+			host = hostFound.User + "@" + host
+		}
+		var osCommand = []string{}
+		if hostFound.PreCommand != "" {
+			osCommand = append(osCommand, config.GetRuntimePath(hostFound.PreCommand))
+		}
+
+		//osCommandExport := []string{"export SSHPASS=dummy"}
+		//cmd := exec.Command(osCommandExport[0])
+		//_, err := cmd.Output()
+		//if err != nil {
+		//
+		//}
+
+		//		if hostFound.Group.UseSshPass {
+		//			osCommand = append(osCommand, config.GetRuntimePath("sshpass"), "-p", hostFound.Password)
+		//		}
+		osCommand = append(osCommand, config.GetRuntimePath("ssh-copy-id"))
+		if port != "" {
+			osCommand = append(osCommand, "-p", port)
+		}
+		osCommand = append(osCommand, host)
+		common.Application.Stop()
+		cmd := exec.Command(osCommand[0], osCommand[1:]...)
+		command.PrintRawCommand(cmd)
+		output, err := cmd.CombinedOutput()
+		if err != nil {
+			fmt.Println("Error:", err, "-", string(output))
+			os.Exit(cmd.ProcessState.ExitCode())
+		}
 	}
 	fmt.Println("Command finished successfully")
 	os.Exit(0)
 }
+
+func executeExportSshToHostItemCommand() {
+	command.PrintCommand()
+	hostNodeProvided := command.GetValueForCommand(command.CMD_HOST)
+	hostFound, isError := validateHostAndSelect(hostNodeProvided)
+	if isError {
+		return
+	}
+	executeSshExport([]*config.HostItem{hostFound})
+	//host, port := hostFound.GetHostAndPort()
+	//if hostFound.User != "" {
+	//	host = hostFound.User + "@" + host
+	//}
+	//var osCommand = []string{}
+	//if hostFound.PreCommand != "" {
+	//	osCommand = append(osCommand, config.GetRuntimePath(hostFound.PreCommand))
+	//}
+	//osCommand = append(osCommand, config.GetRuntimePath("ssh-copy-id"))
+	//if port != "" {
+	//	osCommand = append(osCommand, "-p", port)
+	//}
+	//osCommand = append(osCommand, host)
+	//common.Application.Stop()
+	//cmd := exec.Command(osCommand[0], osCommand[1:]...)
+	//command.PrintRawCommand(cmd)
+	//output, err := cmd.CombinedOutput()
+	//if err != nil {
+	//	fmt.Println("Error:", err, "-", string(output))
+	//	os.Exit(cmd.ProcessState.ExitCode())
+	//}
+	//fmt.Println("Command finished successfully")
+	//os.Exit(0)
+}
+
+//func executeSshConfCommand() {
+//	command.PrintCommand()
+//	hostProvided := command.GetValueForCommand(command.CMD_SSH_KEY)
+//	hostFound, isError := validateHostAndSelect(hostProvided)
+//	if isError {
+//		return
+//	}
+//	host, port := hostFound.GetHostAndPort()
+//	if hostFound.User != "" {
+//		host = hostFound.User + "@" + host
+//	}
+//	var osCommand = []string{}
+//	if hostFound.PreCommand != "" {
+//		osCommand = append(osCommand, config.GetRuntimePath(hostFound.PreCommand))
+//	}
+//	osCommand = append(osCommand, config.GetRuntimePath("ssh-copy-id"))
+//	if port != "" {
+//		osCommand = append(osCommand, "-p", port)
+//	}
+//	osCommand = append(osCommand, host)
+//	common.Application.Stop()
+//	cmd := exec.Command(osCommand[0], osCommand[1:]...)
+//	command.PrintRawCommand(cmd)
+//	output, err := cmd.CombinedOutput()
+//	if err != nil {
+//		fmt.Println("Error:", err, "-", string(output))
+//		os.Exit(cmd.ProcessState.ExitCode())
+//	}
+//	fmt.Println("Command finished successfully")
+//	os.Exit(0)
+//}
 
 func executeRemoteScript(commandId string) {
 	command.PrintCommand()

@@ -16,7 +16,7 @@ import (
 var isLocal = false
 var baseSshCommand []string
 
-func GetSelectFilesView(commandInfo *command.CommandInfo) common.DoView {
+func GetSelectFilesView(commandInfo *command.CommandInfo) *common.DoView {
 	var treeView = tview.NewTreeView()
 	var rootDir string
 	var err error
@@ -25,7 +25,7 @@ func GetSelectFilesView(commandInfo *command.CommandInfo) common.DoView {
 		rootDir, err = os.Getwd()
 		if err != nil {
 			fmt.Println("Error:", err)
-			return common.DoView{}
+			return &common.DoView{}
 		}
 	} else {
 		isLocal = false

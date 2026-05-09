@@ -21,22 +21,22 @@ func ShowAndSelectArtifact(application *tview.Application, url *url.URL, suffixA
 	setupArtifactTree(treeView, nil, url.String(), suffixAllowed, eventFunc)
 	treeView.SetBorder(true).SetTitle(" Select ").SetTitleAlign(tview.AlignCenter)
 	pages.
-		AddPage("background", doView.View, true, true).
-		AddPage("modal", CreateModal(treeView, 80, 22), true, true)
+		AddPage("background", *doView.GetMainView(), true, true).
+		AddPage("modal", *CreateModal(treeView, 80, 22), true, true)
 	application.SetRoot(pages, true).SetFocus(treeView)
 	//if err := application.SetRoot(pages, true).Run(); err != nil {
 	//	panic(err)
 	//}
 }
 
-func CreateArtifactView(commandInfo *command.CommandInfo) common.DoView {
+func CreateArtifactView(commandInfo *command.CommandInfo) *common.DoView {
 	doView := common.CreateMainView(nil, tview.NewTreeView(), " "+commandInfo.Command+" ", "q=Quit, esc=Back, enter=Select artifact.")
 	rootUrl, err := config.GetLocationRemoteHosts()
 	if err != nil {
 		doView.MessageBar.SetText("Error: " + err.Error())
 		return doView
 	}
-	setupArtifactTree(doView.TreeView, doView.MessageBar, rootUrl.String(), "", func(event *tcell.EventKey, selectedNode *url.URL) {
+	setupArtifactTree(doView.GetChildTreeView(), doView.MessageBar, rootUrl.String(), "", func(event *tcell.EventKey, selectedNode *url.URL) {
 		if event.Key() == tcell.KeyEnter {
 			command.SetValueOnLastCommand(selectedNode.String())
 			currentCommand := command.GetLastCommand()
@@ -56,7 +56,7 @@ func CreateArtifactView(commandInfo *command.CommandInfo) common.DoView {
 	return doView
 }
 
-func GetBrowseArtifactView(commandInfo *command.CommandInfo) common.DoView {
+func GetBrowseArtifactView(commandInfo *command.CommandInfo) *common.DoView {
 	doView := common.CreateMainView(nil, tview.NewTreeView(), " "+commandInfo.Command+" ", "q=Quit, esc=Back, enter=Select artifact.")
 	// Fetch artifactory URLs from config and display selection
 	// Display tree view for selected URL.

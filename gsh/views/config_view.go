@@ -11,7 +11,7 @@ import (
 	"github.com/rivo/tview"
 )
 
-func GetRuntimeConfigView(commandInfo *command.CommandInfo) common.DoView {
+func GetRuntimeConfigView(commandInfo *command.CommandInfo) *common.DoView {
 	runtimeEnv := cloneRuntimeEnv(config.GetMainConfig())
 	form := tview.NewForm().SetButtonsAlign(tview.AlignCenter).SetItemPadding(0)
 	setupFieldsForRuntime(&runtimeEnv, form)
@@ -30,7 +30,7 @@ func GetRuntimeConfigView(commandInfo *command.CommandInfo) common.DoView {
 		})
 	viewWidth := GetWidthFromForm(form, 5, 40)
 	doView := CreateViewWithForm(" "+commandInfo.Command+" ", form, viewWidth, 19)
-	doView.Form.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+	doView.GetChildForm().SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
 			command.PopCommandAndSetFocusToPreviousCommandView()
 		}
@@ -76,7 +76,7 @@ func setupFieldsForRuntime(runtimeEnv *config.RuntimeEnv, form *tview.Form) {
 	}
 }
 
-func GetLocationConfigView(commandInfo *command.CommandInfo) common.DoView {
+func GetLocationConfigView(commandInfo *command.CommandInfo) *common.DoView {
 	location := cloneLocation(config.GetMainConfig())
 	form := tview.NewForm().SetButtonsAlign(tview.AlignCenter).SetItemPadding(0)
 	inputFieldWidth := 80
@@ -92,7 +92,7 @@ func GetLocationConfigView(commandInfo *command.CommandInfo) common.DoView {
 		})
 	viewWidth := GetWidthFromForm(form, 10, inputFieldWidth)
 	doView := CreateViewWithForm(" "+commandInfo.Command+" ", form, viewWidth+10, 8)
-	doView.Form.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+	doView.GetChildForm().SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEscape {
 			command.PopCommandAndSetFocusToPreviousCommandView()
 		}
