@@ -37,7 +37,9 @@ func main() {
 				command.CreateCommand(command.CMD_EXECUTE, false, nil, executeExportSshToHostItemCommand, nil),
 			}),
 			command.CreateCommand(command.OBJ_GROUP, true, views.GetSelectHostGroupViewForExport, nil, []*command.CommandInfo{
-				command.CreateCommand(command.CMD_EXECUTE, false, nil, executeExportSshToHostGroupCommand, nil),
+				command.CreateCommand(command.OBJ_CREDENTIALS, true, views.GetUserAndPasswordDialogFromGroup, nil, []*command.CommandInfo{
+					command.CreateCommand(command.CMD_EXECUTE, false, nil, executeExportSshToHostGroupCommand, nil),
+				}),
 			}),
 		}),
 		//command.CreateCommand(command.CMD_SSH_KEY, true, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
@@ -123,22 +125,27 @@ func main() {
 	config.LoadConfig()
 	args := os.Args[1:]
 	command.ParseCommands(args)
-	if (command.GetLastCommand().SubCommands == nil || command.GetLastCommand().SubCommands[0].Command == command.CMD_EXECUTE) &&
-		(!command.GetLastCommand().ValueNeeded || command.GetLastCommand().ValueNeeded && command.GetLastCommand().Value != "") {
-		command.ExecuteCommand()
-	} else {
-		command.DisplayFromCommand(command.GetLastCommand())
-	}
+	command.ExecuteCommand()
 	return
 }
 
 func validateHostAndSelect(hostItemProvided string) (*config.HostItem, bool) {
 	hostsFound := config.FindHostByFilter(hostItemProvided)
 	if len(hostsFound) == 0 {
-		println("HostItem not found")
-		command.DisplayFromCommand(command.GetLastCommand(), "HostItem "+hostItemProvided+" not found")
+		println("HostItem '" + hostItemProvided + "'not found")
+		command.DisplayFromCommand(command.GetLastCommand(), "HostItem '"+hostItemProvided+"' not found")
 		return nil, true
 	} else if len(hostsFound) > 1 {
+		squashedHosts := make(map[string]*config.HostItem)
+		for _, host := range hostsFound {
+			host.GetHostAndPort()
+			squashedHosts[host.GetHostNameWithUser()] = host
+		}
+		if len(squashedHosts) == 1 {
+			for _, hostTorReturn := range squashedHosts {
+				return hostTorReturn, false
+			}
+		}
 		println("Multiple hosts found")
 		views.SetFilterByHost(hostItemProvided)
 		command.DisplayFromCommand(command.GetLastCommand(), "Multiple hosts found with "+hostItemProvided+" in its name.")
@@ -147,30 +154,14 @@ func validateHostAndSelect(hostItemProvided string) (*config.HostItem, bool) {
 	return hostsFound[0], false
 }
 
-func validateHostGroupAndSelect(hostGroupProvided string) (*config.HostGroup, bool) {
-	hostGroupFound := config.FindHostGroupByName(hostGroupProvided)
-	if len(hostGroupFound) == 0 {
-		println("Group not found")
-		command.DisplayFromCommand(command.GetLastCommand(), "HostItem "+hostGroupProvided+" not found")
-		return nil, true
-	} else if len(hostGroupFound) > 1 {
-		println("Multiple groups found")
-		//views.SetFilterByHost(hostGroupProvided)
-		command.DisplayFromCommand(command.GetLastCommand(), "Multiple hosts found with "+hostGroupProvided+" in its name.")
-		return nil, true
-	}
-	return hostGroupFound[0], false
-}
-
 func executeGoToCommand() {
 	var osCommand = []string{}
 	toCommand := command.FindCommandInStack(command.CMD_GOTO)
 	var hostToUse *config.HostItem = nil
-	if toCommand.Force {
+	if toCommand.Host != nil {
 		hostToUse = toCommand.Host
 	} else {
-		hostProvided := command.GetValueForCommand(command.CMD_GOTO)
-		hostFound, isError := validateHostAndSelect(hostProvided)
+		hostFound, isError := validateHostAndSelect(toCommand.Value)
 		if isError {
 			return
 		}
@@ -216,15 +207,18 @@ func executeGoToCommand() {
 
 func executeExportFileCommand() {
 	pathToFile := command.GetValueForCommand(command.CMD_FILE)
-	hostProvided := command.GetValueForCommand(command.CMD_TO)
-	hostFound, isError := validateHostAndSelect(hostProvided)
-	if isError {
-		fmt.Println("Error:", isError)
-		return
+	var hostProvided = command.GetHostForCommand(command.CMD_TO)
+	if hostProvided == nil {
+		hostFound, isError := validateHostAndSelect(command.GetValueForCommand(command.CMD_TO))
+		if isError {
+			fmt.Println("Error:", isError)
+			return
+		}
+		hostProvided = hostFound
 	}
-	destination := hostFound.GetHostNameWithUser() + ":/tmp/"
-	osCommandScp := append(hostFound.GetScpCommand(), pathToFile, destination)
-	osCommandSsh := append(hostFound.GetSshCommand(), "chmod", "666", "/tmp/"+filepath.Base(pathToFile))
+	destination := hostProvided.GetHostNameWithUserAndNoPort() + ":/tmp/"
+	osCommandScp := append(hostProvided.GetScpCommand(), pathToFile, destination)
+	osCommandSsh := append(hostProvided.GetSshCommand(), "chmod", "666", "/tmp/"+filepath.Base(pathToFile))
 	common.Application.Stop()
 	command.PrintCommand()
 	osCommands := [][]string{osCommandScp, osCommandSsh}
@@ -265,17 +259,43 @@ func executeImportFileCommand() {
 	os.Exit(0)
 }
 
+func validateHostGroupAndSelect(hostGroupProvided string) (*config.HostGroup, bool) {
+	hostGroupFound := config.FindHostGroupByName(hostGroupProvided)
+	if len(hostGroupFound) == 0 {
+		println("Group '" + hostGroupProvided + "' not found")
+		command.DisplayFromCommand(command.GetLastCommand(), "HostItem '"+hostGroupProvided+"' not found")
+		return nil, true
+	} else if len(hostGroupFound) > 1 {
+		println("Multiple groups found")
+		command.DisplayFromCommand(command.GetLastCommand(), "Multiple groups found with '"+hostGroupProvided+"' in its name.")
+		return nil, true
+	}
+	return hostGroupFound[0], false
+}
+
 func executeExportSshToHostGroupCommand() {
-	command.PrintCommand()
 	hostGroupProvided := command.GetValueForCommand(command.OBJ_GROUP)
 	hostGroupFound, isError := validateHostGroupAndSelect(hostGroupProvided)
 	if isError {
 		return
 	}
-	executeSshExport(hostGroupFound.Hosts)
+	common.Application.Stop()
+	command.PrintCommand()
+	executeSshExport(hostGroupFound.Hosts, true)
 }
 
-func executeSshExport(hostItems []*config.HostItem) {
+func executeExportSshToHostItemCommand() {
+	common.Application.Stop()
+	command.PrintCommand()
+	hostNodeProvided := command.GetHostForCommand(command.CMD_HOST)
+	hostFound, isError := validateHostAndSelect(hostNodeProvided.GetHostNameWithUser())
+	if isError {
+		return
+	}
+	executeSshExport([]*config.HostItem{hostFound}, false)
+}
+
+func executeSshExport(hostItems []*config.HostItem, useSshPass bool) {
 	for _, hostFound := range hostItems {
 		host, port := hostFound.GetHostAndPort()
 		if hostFound.User != "" {
@@ -284,6 +304,9 @@ func executeSshExport(hostItems []*config.HostItem) {
 		var osCommand = []string{}
 		if hostFound.PreCommand != "" {
 			osCommand = append(osCommand, config.GetRuntimePath(hostFound.PreCommand))
+		} else if useSshPass {
+			groupCommand := command.FindCommandInStack(command.OBJ_GROUP)
+			osCommand = append(osCommand, "/usr/bin/sshpass", "-p", groupCommand.Password)
 		}
 
 		//osCommandExport := []string{"export SSHPASS=dummy"}
@@ -292,7 +315,6 @@ func executeSshExport(hostItems []*config.HostItem) {
 		//if err != nil {
 		//
 		//}
-
 		//		if hostFound.Group.UseSshPass {
 		//			osCommand = append(osCommand, config.GetRuntimePath("sshpass"), "-p", hostFound.Password)
 		//		}
@@ -312,39 +334,6 @@ func executeSshExport(hostItems []*config.HostItem) {
 	}
 	fmt.Println("Command finished successfully")
 	os.Exit(0)
-}
-
-func executeExportSshToHostItemCommand() {
-	command.PrintCommand()
-	hostNodeProvided := command.GetValueForCommand(command.CMD_HOST)
-	hostFound, isError := validateHostAndSelect(hostNodeProvided)
-	if isError {
-		return
-	}
-	executeSshExport([]*config.HostItem{hostFound})
-	//host, port := hostFound.GetHostAndPort()
-	//if hostFound.User != "" {
-	//	host = hostFound.User + "@" + host
-	//}
-	//var osCommand = []string{}
-	//if hostFound.PreCommand != "" {
-	//	osCommand = append(osCommand, config.GetRuntimePath(hostFound.PreCommand))
-	//}
-	//osCommand = append(osCommand, config.GetRuntimePath("ssh-copy-id"))
-	//if port != "" {
-	//	osCommand = append(osCommand, "-p", port)
-	//}
-	//osCommand = append(osCommand, host)
-	//common.Application.Stop()
-	//cmd := exec.Command(osCommand[0], osCommand[1:]...)
-	//command.PrintRawCommand(cmd)
-	//output, err := cmd.CombinedOutput()
-	//if err != nil {
-	//	fmt.Println("Error:", err, "-", string(output))
-	//	os.Exit(cmd.ProcessState.ExitCode())
-	//}
-	//fmt.Println("Command finished successfully")
-	//os.Exit(0)
 }
 
 //func executeSshConfCommand() {
@@ -429,7 +418,7 @@ func executeExportGroupCommand() {
 	common.Application.Stop()
 	exportUrl, err := config.GetLocationRemoteHosts()
 	if err != nil {
-		fmt.Println("ERROR:", err)
+		fmt.Println("ERROR:Unable to export ssh key. Remote host not specified. Reason:", err)
 		os.Exit(1)
 	}
 	commandInfo := command.FindCommandInStack(command.OBJ_GROUP)

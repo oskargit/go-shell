@@ -90,6 +90,13 @@ func (host *HostItem) GetHostName() string {
 	return hostName
 }
 
+func (host *HostItem) GetHostNameAndNoPort() string {
+	if strings.ContainsRune(host.Name, ':') {
+		return strings.Split(host.Name, ":")[0]
+	}
+	return host.Name
+}
+
 func (host *HostItem) GetPort() string {
 	_, port := host.GetHostAndPort()
 	return port
@@ -97,7 +104,14 @@ func (host *HostItem) GetPort() string {
 
 func (host *HostItem) GetHostNameWithUser() string {
 	if host.User != "" {
-		return host.User + "@" + host.GetHostName()
+		return host.User + "@" + host.Name
+	}
+	return host.GetHostName()
+}
+
+func (host *HostItem) GetHostNameWithUserAndNoPort() string {
+	if host.User != "" {
+		return host.User + "@" + host.GetHostNameAndNoPort()
 	}
 	return host.GetHostName()
 }
@@ -114,7 +128,7 @@ func (host *HostItem) GetSshCommand() []string {
 	if host.GetPort() != "" {
 		sshCommand = append(sshCommand, "-p", host.GetPort())
 	}
-	sshCommand = append(sshCommand, host.GetHostNameWithUser())
+	sshCommand = append(sshCommand, host.GetHostNameWithUserAndNoPort())
 	return sshCommand
 }
 
@@ -294,13 +308,14 @@ func GetScriptFromHostGroup(hostInfo *HostItem, scriptName string) Script {
 }
 
 func FindHostByFilter(hostProvided string) []*HostItem {
-	if strings.Contains(hostProvided, "@") {
-		hostProvided = strings.Split(hostProvided, "@")[1]
-	}
+	//	if strings.Contains(hostProvided, "@") {
+	//		hostProvided = strings.Split(hostProvided, "@")[1]
+	//	}
 	hosts := []*HostItem{}
 	//fmt.Println("Debug: FindHostByFilter=", hostProvided)
 	for _, host := range GetHosts() {
-		if strings.Contains(host.Name, hostProvided) {
+		hostWithUser := host.GetHostNameWithUser()
+		if strings.Contains(hostWithUser, hostProvided) {
 			//fmt.Println("Debug: Adding", host)
 			hosts = append(hosts, host)
 		}

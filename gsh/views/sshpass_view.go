@@ -25,7 +25,7 @@ func EditSshPassConfigView(commandInfo *command.CommandInfo) *common.DoView {
 	})
 
 	form.AddButton("Create", func() {
-		ShowLoginDialog(common.Application, doView, func(user, password string) {
+		ShowLoginDialog(common.Application, doView, "", func(user, password string) {
 			config.Username = user
 			config.Password = password
 			command.ExecuteCommand()

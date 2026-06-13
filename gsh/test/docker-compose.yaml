@@ -18,6 +18,14 @@ services:
 #    container_name: my-go-host-container
     tty: true
 
+  host2:
+    image: my-go-doo-host:latest
+    build:
+      context: .
+      dockerfile: testhost/Dockerfile
+    ports:
+      - "2223:22"
+
   # Reposilite instance
   # https://hub.docker.com/r/dzikoysk/reposilite
   # https://reposilite.com/guide/repositories

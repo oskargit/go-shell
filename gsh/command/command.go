@@ -6,6 +6,7 @@ import (
 	"gsh/config"
 	"os"
 	"os/exec"
+	"regexp"
 	"strings"
 )
 
@@ -43,6 +44,7 @@ const OBJ_ARTIFACT = "artifact"
 const OBJ_SSHPASS = "sshpass"
 const CMD_CREATE = "create"
 const CMD_DELETE = "delete"
+const OBJ_CREDENTIALS = "credentials"
 
 type CommandViewFunc func(commandInfo *CommandInfo) *common.DoView
 type CommandExecFunc func()
@@ -51,12 +53,13 @@ type CommandInfo struct {
 	Command     string
 	Value       string
 	Host        *config.HostItem
-	Force       bool
 	ValueNeeded bool
 	//	SelectionView   func() DoView
 	SelectionView   CommandViewFunc
 	SubCommands     []*CommandInfo
 	commandExecFunc CommandExecFunc
+	User            string
+	Password        string
 }
 
 // var App *tview.Application
@@ -73,6 +76,10 @@ func CreateCommand(command string, valueNeeded bool, view CommandViewFunc, comma
 	commandInfo.SubCommands = subCommands
 	return &commandInfo
 }
+
+//func (commandInfo *CommandInfo) GetSelectionView() CommandViewFunc {
+//	return commandInfo.SelectionView
+//}
 
 func TerminateApp() {
 	common.Application.Stop()
@@ -211,7 +218,7 @@ func PopCommand() *CommandInfo {
 func PopCommandAndSetFocusToPreviousCommandView() {
 	commandInfo := PopCommand()
 	parentDoView := commandInfo.SelectionView(commandInfo)
-	common.Application.SetRoot(*parentDoView.GetMainView(), true).SetFocus(*parentDoView.GetMainView())
+	common.Application.SetRoot(*parentDoView.GetMainView(), true).SetFocus(parentDoView.GetFocusView())
 }
 
 func SetValueOnLastCommand(value string) {
@@ -222,7 +229,6 @@ func SetValueAndHostOnLastCommand(value string, host *config.HostItem) {
 	idx := len(CommandStack) - 1
 	CommandStack[idx].Value = value
 	CommandStack[idx].Host = host
-	CommandStack[idx].Force = true
 }
 
 func FindCommandInStack(commandId string) *CommandInfo {
@@ -247,7 +253,7 @@ func GetHostForCommand(commandId string) *config.HostItem {
 
 func ExecuteCommand() {
 	commandInfo := GetLastCommand()
-	if commandInfo.ValueNeeded && commandInfo.Value == "" && commandInfo.SelectionView != nil {
+	if commandInfo.ValueNeeded && !commandInfo.IsValue() && commandInfo.SelectionView != nil {
 		DisplayFromCommand(commandInfo)
 	} else if commandInfo.SubCommands != nil && len(commandInfo.SubCommands) > 0 /*&& commandInfo.SubCommands[0].Command != CMD_EXECUTE*/ {
 		PushCommand(commandInfo.SubCommands[0]) //Need a better solution for this
@@ -283,12 +289,18 @@ func PrintCommand() {
 	fmt.Println("Executing " + config.ApplicationName + " command: " + GetCommandAsString())
 }
 
+var sshpassRe = regexp.MustCompile(`(sshpass\s+-p\s+)\S+`)
+
+func maskSshpassPassword(s string) string {
+	return sshpassRe.ReplaceAllString(s, "${1}***")
+}
+
 func PrintRawCommand(cmd *exec.Cmd) {
-	PrintRawCommand2([]string{cmd.String()})
+	fmt.Println("        -> os command: " + maskSshpassPassword(cmd.String()))
 }
 
 func PrintRawCommand2(commands []string) {
-	fmt.Println("        -> os command: " + strings.Join(commands, " "))
+	fmt.Println("        -> os command: " + maskSshpassPassword(strings.Join(commands, " ")))
 }
 
 func InitTemplate(commandTemplateArg []*CommandInfo) {
@@ -301,4 +313,13 @@ func GetRootCommands() []*CommandInfo {
 	}
 
 	return commandInfo
+}
+
+func (thisCommandInfo *CommandInfo) IsValue() bool {
+	if strings.TrimSpace(thisCommandInfo.Value) != "" ||
+		strings.TrimSpace(thisCommandInfo.User) != "" ||
+		strings.TrimSpace(thisCommandInfo.Password) != "" {
+		return true
+	}
+	return false
 }

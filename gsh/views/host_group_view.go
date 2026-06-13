@@ -16,24 +16,45 @@ import (
 )
 
 func GetSelectHostGroupViewForExport(commandInfo *command.CommandInfo) *common.DoView {
-	doView := common.CreateMainView(tview.NewTable(), nil, " "+commandInfo.Command+" ", "esc=Back, enter=Import selected group.")
+	doView := common.CreateMainView(tview.NewTable(), nil, " "+commandInfo.Command+" ", "esc=Back, enter=Import selected group, q=quit.")
 	initSelectHostGroupView(doView.GetChildTable(), "Select Group", false, true, func(event *tcell.EventKey) *tcell.EventKey {
 		if event.Key() == tcell.KeyEnter {
 			commandInfo.Value = getSelectedHostGroup(doView.GetChildTable())
-			ShowLoginDialog(common.Application, doView, func(user, password string) {
-				config.Username = user
-				config.Password = password
-				command.ExecuteCommand()
-			}, func() {
-				config.Username = ""
-				config.Password = ""
-				common.Application.SetRoot(*doView.GetMainView(), true).SetFocus(doView.GetChildTable())
-			})
+			//GetUserAndPasswordForGroup(doView, commandInfo)
+			command.ExecuteCommand()
 		} else if event.Key() == tcell.KeyEscape {
 			command.PopCommandAndSetFocusToPreviousCommandView()
+		} else if event.Rune() == 'q' {
+			command.TerminateApp()
 		}
 		return event
 	})
+	return doView
+}
+
+func GetUserAndPasswordDialogFromGroup(commandInfo *command.CommandInfo) *common.DoView {
+	prevCommandInfo := commandInfo.GetPreviousCommand()
+	hostGroupSelected := config.GetHostGroup(prevCommandInfo.Value)
+	user := ""
+	for i := 0; i < len(hostGroupSelected.Hosts); i++ {
+		hostItem := hostGroupSelected.Hosts[i]
+		if strings.TrimSpace(hostItem.User) != "" {
+			user = hostItem.User
+			break
+		}
+	}
+	form := GetLoginForm(user, func(user, password string) {
+		commandInfo.User = user
+		commandInfo.Password = password
+		command.ExecuteCommand()
+	}, func() {
+		commandInfo.User = ""
+		commandInfo.Password = ""
+		command.PopCommandAndSetFocusToPreviousCommandView()
+	})
+	viewWidth := 50
+	viewHeight := 9
+	doView := CreateViewWithForm("Enter login", form, viewWidth, viewHeight)
 	return doView
 }
 
@@ -217,8 +238,7 @@ func doExportHostGroup(doView *common.DoView, fileUrl *url.URL, exportUrl *url.U
 		doView.SetMessage("Error when reading group file " + fileUrl.String() + "error " + err.Error())
 		return
 	}
-
-	ShowLoginDialog(common.Application, doView, func(user, password string) {
+	ShowLoginDialog(common.Application, doView, "", func(user, password string) {
 		config.Username = user
 		config.Password = password
 		err = common.ExportResource(exportUrl, blob)
