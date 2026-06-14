@@ -125,7 +125,13 @@ func main() {
 	config.LoadConfig()
 	args := os.Args[1:]
 	command.ParseCommands(args)
-	command.ExecuteCommand()
+	//command.ExecuteCommand()
+	if (command.GetLastCommand().SubCommands == nil || command.GetLastCommand().SubCommands[0].Command == command.CMD_EXECUTE) &&
+		(!command.GetLastCommand().ValueNeeded || command.GetLastCommand().ValueNeeded && command.GetLastCommand().IsValue()) {
+		command.ExecuteCommand()
+	} else {
+		command.DisplayFromCommand(command.GetLastCommand())
+	}
 	return
 }
 
@@ -279,14 +285,10 @@ func executeExportSshToHostGroupCommand() {
 	if isError {
 		return
 	}
-	common.Application.Stop()
-	command.PrintCommand()
 	executeSshExport(hostGroupFound.Hosts, true)
 }
 
 func executeExportSshToHostItemCommand() {
-	common.Application.Stop()
-	command.PrintCommand()
 	hostNodeProvided := command.GetHostForCommand(command.CMD_HOST)
 	hostFound, isError := validateHostAndSelect(hostNodeProvided.GetHostNameWithUser())
 	if isError {
@@ -296,6 +298,8 @@ func executeExportSshToHostItemCommand() {
 }
 
 func executeSshExport(hostItems []*config.HostItem, useSshPass bool) {
+	common.Application.Stop()
+	command.PrintCommand()
 	for _, hostFound := range hostItems {
 		host, port := hostFound.GetHostAndPort()
 		if hostFound.User != "" {
@@ -305,19 +309,13 @@ func executeSshExport(hostItems []*config.HostItem, useSshPass bool) {
 		if hostFound.PreCommand != "" {
 			osCommand = append(osCommand, config.GetRuntimePath(hostFound.PreCommand))
 		} else if useSshPass {
-			groupCommand := command.FindCommandInStack(command.OBJ_GROUP)
-			osCommand = append(osCommand, "/usr/bin/sshpass", "-p", groupCommand.Password)
+			groupCommand := command.FindCommandInStack(command.OBJ_CREDENTIALS)
+			if strings.TrimSpace(groupCommand.Password) == "" {
+				println("        -> Warning: Password not specified for user " + hostFound.User + " skipping sshpass")
+			} else {
+				osCommand = append(osCommand, "/usr/bin/sshpass", "-p", groupCommand.Password)
+			}
 		}
-
-		//osCommandExport := []string{"export SSHPASS=dummy"}
-		//cmd := exec.Command(osCommandExport[0])
-		//_, err := cmd.Output()
-		//if err != nil {
-		//
-		//}
-		//		if hostFound.Group.UseSshPass {
-		//			osCommand = append(osCommand, config.GetRuntimePath("sshpass"), "-p", hostFound.Password)
-		//		}
 		osCommand = append(osCommand, config.GetRuntimePath("ssh-copy-id"))
 		if port != "" {
 			osCommand = append(osCommand, "-p", port)

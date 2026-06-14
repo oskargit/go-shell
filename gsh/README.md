@@ -33,7 +33,7 @@ doo
 ## 2026 - Mars
 * Add export sshkey on both group level and host - Done
 * Add sshpass support. Menu edit sshpass
-* Add a checkbox in group configuration if the hosts should be visible on the main goto page.
+* Favorite flag, Add a checkbox in group configuration if the hosts should be visible on the main goto page.
 * Default dir for files import/export shall be configurable on both group or host level.
 
 ## 2026 - May

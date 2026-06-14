@@ -163,7 +163,7 @@ func parseCommandsInt(args []string, argPos int, parsedCommands []*CommandInfo, 
 				//println("Found command " + commandInfo.Command)
 				if commandInfo.ValueNeeded && len(args) > argPos+1 {
 					argPos++
-					commandInfo.Value = args[argPos]
+					commandInfo.ParseValue(args[argPos])
 				}
 				parsedCommands = append(parsedCommands, commandInfo)
 				if commandInfo.SubCommands != nil {
@@ -276,6 +276,10 @@ func GetCommandPathAsString() string {
 			break
 		}
 		value := strings.TrimSpace(CommandStack[i].Value)
+		if value == "" && strings.TrimSpace(CommandStack[i].Password) != "" {
+			value = strings.TrimSpace(CommandStack[i].Password) //"***"
+		}
+
 		if value == "" {
 			commandString += strings.TrimSpace(CommandStack[i].Command) + " "
 		} else {
@@ -322,4 +326,12 @@ func (thisCommandInfo *CommandInfo) IsValue() bool {
 		return true
 	}
 	return false
+}
+
+func (thisCommandInfo *CommandInfo) ParseValue(value string) {
+	if thisCommandInfo.Command == OBJ_CREDENTIALS {
+		thisCommandInfo.Password = strings.TrimSpace(value)
+	} else {
+		thisCommandInfo.Value = strings.TrimSpace(value)
+	}
 }
