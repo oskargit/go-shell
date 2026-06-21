@@ -67,6 +67,16 @@ func CreateMainView(table *tview.Table, treeView *tview.TreeView, title string, 
 	return doView
 }
 
+func CreateTestView() *DoView {
+	var doView DoView
+	doView.Title = "Dummy"
+	var p tview.Primitive
+	p = tview.NewFlex()
+	doView.mainView = &p
+	doView.childTable = tview.NewTable()
+	return &doView
+}
+
 func SetSubtitle(doView DoView, subtitle string) {
 	if doView.childTable != nil {
 		doView.childTable.SetTitle(doView.Title + ":" + subtitle)

@@ -16,8 +16,12 @@ func GetSubMenu(commandInfo *command.CommandInfo) *common.DoView {
 	table.Clear()
 	row := 0
 	menuCommands := commandInfo.SubCommands //command.GetSubCommands(commandInfo.Command)
+	selectedRow := 0
 	for _, subCommandInfo := range menuCommands {
 		table.SetCell(row, 0, tview.NewTableCell(subCommandInfo.Command).SetTextColor(tcell.ColorYellow).SetSelectable(true))
+		if commandInfo.IsValue() && commandInfo.Value == subCommandInfo.Command {
+			selectedRow = row
+		}
 		row++
 	}
 	selectRow := func() {
@@ -29,7 +33,7 @@ func GetSubMenu(commandInfo *command.CommandInfo) *common.DoView {
 		SetSelectable(true, false).
 		SetSeparator(' ')
 	selectRow()
-	table.Select(0, 0).
+	table.Select(selectedRow, 0).
 		SetRect(0, 0, 20, 10)
 	common.Application.SetFocus(table)
 
@@ -58,12 +62,13 @@ func GetSubMenu(commandInfo *command.CommandInfo) *common.DoView {
 		if event.Key() == tcell.KeyEnter {
 			row, _ := doView.GetChildTable().GetSelection()
 			selected := strings.ToLower(doView.GetChildTable().GetCell(row, 0).Text)
-			commandInfo := command.FindCommandInfoInList(selected, menuCommands)
-			command.PushCommand(commandInfo)
-			if commandInfo.SelectionView == nil {
+			commandInfo.Value = selected
+			nextCommandInfo := command.FindCommandInfoInList(selected, menuCommands)
+			command.PushCommand(nextCommandInfo)
+			if nextCommandInfo.SelectionView == nil {
 				command.ExecuteCommand()
 			} else {
-				command.DisplayFromCommand(commandInfo)
+				command.DisplayFromCommand(nextCommandInfo)
 			}
 		} else if event.Key() == tcell.KeyEscape {
 			if command.GetLastCommand().Command == command.CMD_MENU {

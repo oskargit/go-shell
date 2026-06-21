@@ -198,7 +198,7 @@ func GetSelectHostGroupViewAndEdit(commandInfo *command.CommandInfo) *common.DoV
 
 func showEditHostsInGroupView(doView *common.DoView) {
 	selectedGroupName := getSelectedHostGroup(doView.GetChildTable())
-	newCommand := command.CreateCommand(command.CMD_HOST, false, GetHostItemViewForEdit, nil, nil)
+	newCommand := command.CreateCommand(command.CMD_HOST, command.CommandValueInput, GetHostItemViewForEdit, nil, nil)
 	newCommand.Value = selectedGroupName
 	command.PushCommand(newCommand)
 	command.DisplayFromCommand(newCommand, "")

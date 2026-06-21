@@ -30,6 +30,10 @@ doo
     docker run -it --rm --name my-go-doo-host-container --hostname doohost --port 2222:22  my-go-doo-host:latest
 
 # TODO
+## 2026 Jun
+* Command export group get error and freezes.
+    Error: unexpected status: 404 Not Found
+
 ## 2026 - Mars
 * Add export sshkey on both group level and host - Done
 * Add sshpass support. Menu edit sshpass

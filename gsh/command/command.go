@@ -8,6 +8,8 @@ import (
 	"os/exec"
 	"regexp"
 	"strings"
+
+	"github.com/rivo/tview"
 )
 
 const CMD_EXECUTE = "execute"
@@ -49,11 +51,19 @@ const OBJ_CREDENTIALS = "credentials"
 type CommandViewFunc func(commandInfo *CommandInfo) *common.DoView
 type CommandExecFunc func()
 
+type CommandValueType int
+
+const (
+	CommandValueNone  CommandValueType = iota // 0
+	CommandValueInput                         // 1
+	CommandValueMenu                          // 2
+)
+
 type CommandInfo struct {
 	Command     string
 	Value       string
 	Host        *config.HostItem
-	ValueNeeded bool
+	ValueNeeded CommandValueType
 	//	SelectionView   func() DoView
 	SelectionView   CommandViewFunc
 	SubCommands     []*CommandInfo
@@ -62,71 +72,58 @@ type CommandInfo struct {
 	Password        string
 }
 
-// var App *tview.Application
-var CommandStack []*CommandInfo
-var commandTemplate []*CommandInfo
-var CommandInfoMap []*CommandInfo
+// DefaultEngine is the package-level engine used by all global functions.
+// It is initialised lazily with the real tview application via InitDefaultEngine.
+var DefaultEngine *CommandEngine
 
-func CreateCommand(command string, valueNeeded bool, view CommandViewFunc, commandExecFunc CommandExecFunc, subCommands []*CommandInfo) *CommandInfo {
+// tviewDisplay wraps *tview.Application to satisfy the Display interface.
+type tviewDisplay struct{}
+
+func (t tviewDisplay) SetRoot(root tview.Primitive, fullscreen bool) *tview.Application {
+	return common.Application.SetRoot(root, fullscreen)
+}
+
+func (t tviewDisplay) SetFocus(p tview.Primitive) *tview.Application {
+	return common.Application.SetFocus(p)
+}
+
+func (t tviewDisplay) Stop() {
+	common.Application.Stop()
+}
+
+func (t tviewDisplay) Run() error {
+	return common.Application.Run()
+}
+
+func GetEngine() *CommandEngine {
+	if DefaultEngine == nil {
+		DefaultEngine = NewEngine(tviewDisplay{})
+	}
+	return DefaultEngine
+}
+
+func CreateCommand(command string, valueNeeded CommandValueType, commandViewFunc CommandViewFunc, commandExecFunc CommandExecFunc, subCommands []*CommandInfo) *CommandInfo {
 	commandInfo := CommandInfo{}
 	commandInfo.Command = command
 	commandInfo.ValueNeeded = valueNeeded
-	commandInfo.SelectionView = view
+	commandInfo.SelectionView = commandViewFunc
 	commandInfo.commandExecFunc = commandExecFunc
 	commandInfo.SubCommands = subCommands
 	return &commandInfo
 }
 
-//func (commandInfo *CommandInfo) GetSelectionView() CommandViewFunc {
-//	return commandInfo.SelectionView
-//}
-
 func TerminateApp() {
-	common.Application.Stop()
+	DefaultEngine.display.Stop()
 	print("Terminating.\n")
 	os.Exit(0)
 }
 
 func DisplayFromCommand(commandInfo *CommandInfo, messages ...string) {
-	if commandInfo.SelectionView == nil {
-		commandInfo = PopCommand()
-		if commandInfo.SelectionView == nil {
-			fmt.Println("No view found for command " + commandInfo.Command)
-			TerminateApp()
-			return
-		}
-	}
-
-	view := commandInfo.SelectionView(commandInfo)
-	if len(messages) > 0 {
-		view.SetMessage(messages[0])
-	}
-	DisplayFromDoView(view)
+	DefaultEngine.DisplayFromCommand(commandInfo, messages...)
 }
-
-var isApplicationRunDone = false
 
 func DisplayFromDoView(doView *common.DoView) {
-	common.Application.SetRoot(*doView.GetMainView(), true).SetFocus(doView.GetFocusView())
-	//if doView.Table != nil {
-	//	common.Application.SetRoot(doView.View, true).SetFocus(doView.Table) //.Run()
-	//} else if doView.TreeView != nil {
-	//	common.Application.SetRoot(doView.View, true).SetFocus(doView.TreeView) //.Run()
-	//} else if doView.Form != nil {
-	//	common.Application.SetRoot(doView.View, true).SetFocus(doView.Form) //.Run()
-	//}
-	if !isApplicationRunDone {
-		isApplicationRunDone = true
-		common.Application.Run()
-	}
-}
-
-func FindCommandInfo(selected string) *CommandInfo {
-	mainMenuCommand := FindCommandInfoInList(CMD_MENU, commandTemplate)
-	if selected == CMD_MENU { // TODO Need a better solution to this
-		return mainMenuCommand
-	}
-	return FindCommandInfoInList(selected, mainMenuCommand.SubCommands)
+	DefaultEngine.DisplayFromDoView(doView)
 }
 
 func FindCommandInfoInList(selected string, commandInfoList []*CommandInfo) *CommandInfo {
@@ -148,145 +145,71 @@ func GetSubCommands(commandId string) []*CommandInfo {
 }
 
 func ParseCommands(args []string) {
-	parsedCommands := []*CommandInfo{commandTemplate[0]}
-	CommandStack = parseCommandsInt(args, 0, parsedCommands, commandTemplate[0].SubCommands)
-}
-
-func parseCommandsInt(args []string, argPos int, parsedCommands []*CommandInfo, templateCommands []*CommandInfo) []*CommandInfo {
-	if len(args) > argPos {
-		argument := args[argPos]
-		//println("Processing argument " + argument)
-		for idx := range templateCommands {
-			commandInfo := templateCommands[idx]
-			//println("Processing command " + commandInfo.Command)
-			if strings.HasPrefix(commandInfo.Command, argument) || strings.Contains(commandInfo.Command, argument) {
-				//println("Found command " + commandInfo.Command)
-				if commandInfo.ValueNeeded && len(args) > argPos+1 {
-					argPos++
-					commandInfo.ParseValue(args[argPos])
-				}
-				parsedCommands = append(parsedCommands, commandInfo)
-				if commandInfo.SubCommands != nil {
-					parsedCommands = parseCommandsInt(args, argPos+1, parsedCommands, commandInfo.SubCommands)
-				}
-				break
-			} else {
-				//println("No command found")
-			}
-		}
-	}
-	return parsedCommands
+	DefaultEngine.ParseCommands(args)
 }
 
 func GetFirstCommand() *CommandInfo {
-	return CommandStack[0]
+	return DefaultEngine.GetFirstCommand()
 }
 
 func (thisCommandInfo *CommandInfo) GetPreviousCommand() *CommandInfo {
-	for idx := range CommandStack {
-		commandInfo := CommandStack[idx]
+	stack := DefaultEngine.CommandStack
+	for idx := range stack {
+		commandInfo := stack[idx]
 		if strings.HasPrefix(thisCommandInfo.Command, commandInfo.Command) {
-			return CommandStack[idx-1]
+			return stack[idx-1]
 		}
 	}
-
 	return thisCommandInfo
 }
 
 func GetLastCommand() *CommandInfo {
-	return CommandStack[len(CommandStack)-1]
-}
-
-func ClearCommandStack() {
-	CommandStack = []*CommandInfo{}
+	return DefaultEngine.GetLastCommand()
 }
 
 func PushCommand(info *CommandInfo) {
-	CommandStack = append(CommandStack, info)
+	DefaultEngine.PushCommand(info)
 }
 
 func PopCommand() *CommandInfo {
-	if len(CommandStack) > 0 {
-		CommandStack = CommandStack[:len(CommandStack)-1]
-	}
-	if len(CommandStack) <= 0 {
-		return FindCommandInfo(CMD_MENU)
-	}
-	return CommandStack[len(CommandStack)-1]
+	result := DefaultEngine.PopCommand()
+	return result
 }
 
 func PopCommandAndSetFocusToPreviousCommandView() {
-	commandInfo := PopCommand()
-	parentDoView := commandInfo.SelectionView(commandInfo)
-	common.Application.SetRoot(*parentDoView.GetMainView(), true).SetFocus(parentDoView.GetFocusView())
+	DefaultEngine.PopCommandAndSetFocusToPreviousCommandView()
 }
 
 func SetValueOnLastCommand(value string) {
-	CommandStack[len(CommandStack)-1].Value = value
+	DefaultEngine.SetValueOnLastCommand(value)
 }
 
 func SetValueAndHostOnLastCommand(value string, host *config.HostItem) {
-	idx := len(CommandStack) - 1
-	CommandStack[idx].Value = value
-	CommandStack[idx].Host = host
+	DefaultEngine.SetValueAndHostOnLastCommand(value, host)
 }
 
 func FindCommandInStack(commandId string) *CommandInfo {
-	for idx := range CommandStack {
-		commandInfo := CommandStack[idx]
-		if strings.HasPrefix(commandId, commandInfo.Command) {
-			return commandInfo
-		}
-	}
-	return &CommandInfo{}
+	return DefaultEngine.FindCommandInStack(commandId)
 }
 
 func GetValueForCommand(commandId string) string {
-	commandInfo := FindCommandInStack(commandId)
-	return commandInfo.Value
+	return DefaultEngine.GetValueForCommand(commandId)
 }
 
 func GetHostForCommand(commandId string) *config.HostItem {
-	commandInfo := FindCommandInStack(commandId)
-	return commandInfo.Host
+	return DefaultEngine.GetHostForCommand(commandId)
 }
 
 func ExecuteCommand() {
-	commandInfo := GetLastCommand()
-	if commandInfo.ValueNeeded && !commandInfo.IsValue() && commandInfo.SelectionView != nil {
-		DisplayFromCommand(commandInfo)
-	} else if commandInfo.SubCommands != nil && len(commandInfo.SubCommands) > 0 /*&& commandInfo.SubCommands[0].Command != CMD_EXECUTE*/ {
-		PushCommand(commandInfo.SubCommands[0]) //Need a better solution for this
-		ExecuteCommand()
-	} else if commandInfo.commandExecFunc != nil {
-		commandInfo.commandExecFunc()
-	} else {
-		DisplayFromCommand(commandInfo)
-		//panic("No commandExecFunc found for command " + commandInfo.Command)
-	}
+	DefaultEngine.ExecuteCommand()
 }
+
 func GetCommandAsString() string {
 	return config.ApplicationName + " " + GetCommandPathAsString()
 }
 
 func GetCommandPathAsString() string {
-	commandString := ""
-	for i := 1; i < len(CommandStack); i++ {
-		if CommandStack[i].Command == CMD_EXECUTE {
-			break
-		}
-		value := strings.TrimSpace(CommandStack[i].Value)
-		if value == "" && strings.TrimSpace(CommandStack[i].Password) != "" {
-			value = strings.TrimSpace(CommandStack[i].Password) //"***"
-		}
-
-		if value == "" {
-			commandString += strings.TrimSpace(CommandStack[i].Command) + " "
-		} else {
-			commandString += strings.TrimSpace(CommandStack[i].Command) + " " + value + " "
-		}
-	}
-	return commandString
+	return DefaultEngine.GetCommandPathAsString()
 }
 
 func PrintCommand() {
@@ -307,16 +230,8 @@ func PrintRawCommand2(commands []string) {
 	fmt.Println("        -> os command: " + maskSshpassPassword(strings.Join(commands, " ")))
 }
 
-func InitTemplate(commandTemplateArg []*CommandInfo) {
-	commandTemplate = commandTemplateArg
-}
-func GetRootCommands() []*CommandInfo {
-	commandInfo := []*CommandInfo{}
-	for i := 0; i < len(commandTemplate); i++ {
-		commandInfo = append(commandInfo, commandTemplate[i])
-	}
-
-	return commandInfo
+func FindCommandInfo(selected string) *CommandInfo {
+	return DefaultEngine.FindCommandInfo(selected)
 }
 
 func (thisCommandInfo *CommandInfo) IsValue() bool {
@@ -334,4 +249,26 @@ func (thisCommandInfo *CommandInfo) ParseValue(value string) {
 	} else {
 		thisCommandInfo.Value = strings.TrimSpace(value)
 	}
+}
+
+func (this *CommandInfo) CloneWithNoSubcommands() *CommandInfo {
+	clone := CommandInfo{}
+	clone.Command = this.Command
+	clone.Value = this.Value
+	clone.Host = this.Host
+	clone.ValueNeeded = this.ValueNeeded
+	clone.SelectionView = this.SelectionView
+	clone.SubCommands = []*CommandInfo{}
+	clone.commandExecFunc = this.commandExecFunc
+	clone.User = this.User
+	clone.Password = this.Password
+	return &clone
+}
+
+func (this *CommandInfo) IsSubCommands() bool {
+	return this.SubCommands != nil && len(this.SubCommands) > 0
+}
+
+func (this *CommandInfo) IsValueNeeded() bool {
+	return this.ValueNeeded == CommandValueInput || this.ValueNeeded == CommandValueMenu
 }

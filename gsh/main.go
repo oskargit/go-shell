@@ -19,119 +19,104 @@ var addBrowse = false
 
 func main() {
 	common.InitApplication()
-	//	var commandInfoMap []*command.CommandInfo
-
-	command.CommandInfoMap = append(command.CommandInfoMap, command.CreateCommand(command.CMD_GOTO, true, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
-		command.CreateCommand(command.CMD_EXECUTE, false, nil, executeGoToCommand, nil),
-	}),
-	)
-
-	command.CommandInfoMap = append(command.CommandInfoMap, command.CreateCommand(command.CMD_EXPORT, false, views.GetSubMenu, nil, []*command.CommandInfo{
-		command.CreateCommand(command.CMD_FILE, true, views.GetSelectFilesView, nil, []*command.CommandInfo{
-			command.CreateCommand(command.CMD_TO, true, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
-				command.CreateCommand(command.CMD_EXECUTE, false, nil, executeExportFileCommand, nil),
-			}),
-		}),
-		command.CreateCommand(command.CMD_SSH_KEY, false, views.GetSubMenu, nil, []*command.CommandInfo{
-			command.CreateCommand(command.CMD_HOST, true, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
-				command.CreateCommand(command.CMD_EXECUTE, false, nil, executeExportSshToHostItemCommand, nil),
-			}),
-			command.CreateCommand(command.OBJ_GROUP, true, views.GetSelectHostGroupViewForExport, nil, []*command.CommandInfo{
-				command.CreateCommand(command.OBJ_CREDENTIALS, true, views.GetUserAndPasswordDialogFromGroup, nil, []*command.CommandInfo{
-					command.CreateCommand(command.CMD_EXECUTE, false, nil, executeExportSshToHostGroupCommand, nil),
+	command.GetEngine().
+		SetRoot(command.CreateCommand(command.CMD_MENU, command.CommandValueMenu, views.GetSubMenu, nil, []*command.CommandInfo{})).
+		Add(command.CreateCommand(command.CMD_GOTO, command.CommandValueInput, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
+			command.CreateCommand(command.CMD_EXECUTE, command.CommandValueNone, nil, executeGoToCommand, nil),
+		})).
+		Add(command.CreateCommand(command.CMD_EXPORT, command.CommandValueMenu, views.GetSubMenu, nil, []*command.CommandInfo{
+			command.CreateCommand(command.CMD_FILE, command.CommandValueInput, views.GetSelectFilesView, nil, []*command.CommandInfo{
+				command.CreateCommand(command.CMD_TO, command.CommandValueInput, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
+					command.CreateCommand(command.CMD_EXECUTE, command.CommandValueNone, nil, executeExportFileCommand, nil),
 				}),
 			}),
-		}),
-		//command.CreateCommand(command.CMD_SSH_KEY, true, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
-		//	command.CreateCommand(command.CMD_EXECUTE, false, nil, executeSshConfCommand, nil),
-		//}),
-		command.CreateCommand(command.OBJ_GROUP, true, views.GetSelectHostGroupViewForExport, nil, []*command.CommandInfo{
-			command.CreateCommand(command.CMD_EXECUTE, false, nil, executeExportGroupCommand, nil),
-		}),
-	}),
-	)
-
-	command.CommandInfoMap = append(command.CommandInfoMap, command.CreateCommand(command.CMD_IMPORT, false, views.GetSubMenu, nil, []*command.CommandInfo{
-		command.CreateCommand(command.CMD_FROM, true, views.GetHostItemViewForImport, nil, []*command.CommandInfo{
-			command.CreateCommand(command.CMD_FILE, true, views.GetSelectFilesView, nil, []*command.CommandInfo{
-				command.CreateCommand(command.CMD_EXECUTE, false, nil, executeImportFileCommand, nil),
-			}),
-		}),
-		command.CreateCommand(command.OBJ_GROUP, true, views.GetSelectHostGroupViewForImport, nil, []*command.CommandInfo{
-			command.CreateCommand(command.CMD_EXECUTE, false, nil, executeImportGroupCommand, nil),
-		}),
-	}),
-	)
-
-	command.CommandInfoMap = append(command.CommandInfoMap, command.CreateCommand(command.CMD_EDIT, false, views.GetSubMenu, nil, []*command.CommandInfo{
-		command.CreateCommand(command.OBJ_GROUP, true, views.GetSelectHostGroupViewAndEdit, nil, nil),
-		command.CreateCommand(command.CMD_RUNTIME, false, views.GetRuntimeConfigView, nil, nil),
-		command.CreateCommand(command.CMD_LOCATION, true, views.GetLocationConfigView, nil, []*command.CommandInfo{
-			command.CreateCommand(command.CMD_EXECUTE, false, nil, executeEditLocationCommand, nil),
-		}),
-		command.CreateCommand(command.OBJ_SSHPASS, false, views.GetSubMenu, nil, []*command.CommandInfo{
-			command.CreateCommand(command.CMD_CREATE, true, views.EditSshPassConfigView, nil, nil),
-			command.CreateCommand(command.CMD_EDIT, true, views.EditSshPassConfigView, nil, nil),
-			command.CreateCommand(command.CMD_DELETE, true, views.EditSshPassConfigView, nil, nil),
-		}),
-	}),
-	)
-
-	if addRun {
-		command.CommandInfoMap = append(command.CommandInfoMap, command.CreateCommand(command.CMD_RUN, false, views.GetSubMenu, nil,
-			[]*command.CommandInfo{
-				command.CreateCommand(command.CMD_KIT_INSTALL, true, views.CreateArtifactView, nil, []*command.CommandInfo{
-					command.CreateCommand(command.CMD_ON, true, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
-						command.CreateCommand(command.CMD_EXECUTE, false, nil, executeInstallCommand, nil),
+			command.CreateCommand(command.CMD_SSH_KEY, command.CommandValueMenu, views.GetSubMenu, nil, []*command.CommandInfo{
+				command.CreateCommand(command.CMD_HOST, command.CommandValueInput, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
+					command.CreateCommand(command.CMD_EXECUTE, command.CommandValueNone, nil, executeExportSshToHostItemCommand, nil),
+				}),
+				command.CreateCommand(command.OBJ_GROUP, command.CommandValueInput, views.GetSelectHostGroupViewForExport, nil, []*command.CommandInfo{
+					command.CreateCommand(command.OBJ_CREDENTIALS, command.CommandValueInput, views.GetUserAndPasswordDialogFromGroup, nil, []*command.CommandInfo{
+						command.CreateCommand(command.CMD_EXECUTE, command.CommandValueNone, nil, executeExportSshToHostGroupCommand, nil),
 					}),
 				}),
-				command.CreateCommand(command.CMD_KIT_STARTUP, true, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
-					command.CreateCommand(command.CMD_EXECUTE, false, nil, executeKitStartupCommand, nil),
-				}),
-				command.CreateCommand(command.CMD_KIT_SHUTDOWN, true, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
-					command.CreateCommand(command.CMD_EXECUTE, false, nil, executeKitShutdownCommand, nil),
-				}),
-				command.CreateCommand(command.CMD_KIT_RECONFIGURE, true, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
-					command.CreateCommand(command.CMD_EXECUTE, false, nil, executeKitRefonfigureCommand, nil),
+			}),
+			//command.CreateCommand(command.CMD_SSH_KEY, true, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
+			//	command.CreateCommand(command.CMD_EXECUTE, false, nil, executeSshConfCommand, nil),
+			//}),
+			command.CreateCommand(command.OBJ_GROUP, command.CommandValueInput, views.GetSelectHostGroupViewForExport, nil, []*command.CommandInfo{
+				command.CreateCommand(command.CMD_EXECUTE, command.CommandValueNone, nil, executeExportGroupCommand, nil),
+			}),
+		}),
+		).
+		Add(command.CreateCommand(command.CMD_IMPORT, command.CommandValueMenu, views.GetSubMenu, nil, []*command.CommandInfo{
+			command.CreateCommand(command.CMD_FROM, command.CommandValueInput, views.GetHostItemViewForImport, nil, []*command.CommandInfo{
+				command.CreateCommand(command.CMD_FILE, command.CommandValueInput, views.GetSelectFilesView, nil, []*command.CommandInfo{
+					command.CreateCommand(command.CMD_EXECUTE, command.CommandValueNone, nil, executeImportFileCommand, nil),
 				}),
 			}),
+			command.CreateCommand(command.OBJ_GROUP, command.CommandValueInput, views.GetSelectHostGroupViewForImport, nil, []*command.CommandInfo{
+				command.CreateCommand(command.CMD_EXECUTE, command.CommandValueNone, nil, executeImportGroupCommand, nil),
+			}),
+		}),
+		).
+		Add(command.CreateCommand(command.CMD_EDIT, command.CommandValueMenu, views.GetSubMenu, nil, []*command.CommandInfo{
+			command.CreateCommand(command.OBJ_GROUP, command.CommandValueInput, views.GetSelectHostGroupViewAndEdit, nil, nil),
+			command.CreateCommand(command.CMD_RUNTIME, command.CommandValueInput, views.GetRuntimeConfigView, nil, nil),
+			command.CreateCommand(command.CMD_LOCATION, command.CommandValueInput, views.GetLocationConfigView, nil, []*command.CommandInfo{
+				command.CreateCommand(command.CMD_EXECUTE, command.CommandValueNone, nil, executeEditLocationCommand, nil),
+			}),
+			command.CreateCommand(command.OBJ_SSHPASS, command.CommandValueMenu, views.GetSubMenu, nil, []*command.CommandInfo{
+				command.CreateCommand(command.CMD_CREATE, command.CommandValueInput, views.EditSshPassConfigView, nil, nil),
+				command.CreateCommand(command.CMD_EDIT, command.CommandValueInput, views.EditSshPassConfigView, nil, nil),
+				command.CreateCommand(command.CMD_DELETE, command.CommandValueInput, views.EditSshPassConfigView, nil, nil),
+			}),
+		}),
 		)
+
+	if addRun {
+		command.GetEngine().
+			Add(command.CreateCommand(command.CMD_RUN, command.CommandValueMenu, views.GetSubMenu, nil, []*command.CommandInfo{
+				command.CreateCommand(command.CMD_KIT_INSTALL, command.CommandValueInput, views.CreateArtifactView, nil, []*command.CommandInfo{
+					command.CreateCommand(command.CMD_ON, command.CommandValueInput, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
+						command.CreateCommand(command.CMD_EXECUTE, command.CommandValueNone, nil, executeInstallCommand, nil),
+					}),
+				}),
+				command.CreateCommand(command.CMD_KIT_STARTUP, command.CommandValueInput, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
+					command.CreateCommand(command.CMD_EXECUTE, command.CommandValueNone, nil, executeKitStartupCommand, nil),
+				}),
+				command.CreateCommand(command.CMD_KIT_SHUTDOWN, command.CommandValueInput, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
+					command.CreateCommand(command.CMD_EXECUTE, command.CommandValueNone, nil, executeKitShutdownCommand, nil),
+				}),
+				command.CreateCommand(command.CMD_KIT_RECONFIGURE, command.CommandValueInput, views.GetHostItemViewForGoto, nil, []*command.CommandInfo{
+					command.CreateCommand(command.CMD_EXECUTE, command.CommandValueNone, nil, executeKitRefonfigureCommand, nil),
+				}),
+			}),
+			)
 	}
 	if addBrowse {
-		command.CommandInfoMap = append(command.CommandInfoMap,
-			command.CreateCommand(command.CMD_BROWSE, false, nil, nil, []*command.CommandInfo{
-				command.CreateCommand(command.OBJ_ARTIFACT, false, views.GetBrowseArtifactView, nil, nil),
-			}),
+		command.GetEngine().Add(command.CreateCommand(command.CMD_BROWSE, command.CommandValueInput, nil, nil, []*command.CommandInfo{
+			command.CreateCommand(command.OBJ_ARTIFACT, command.CommandValueNone, views.GetBrowseArtifactView, nil, nil),
+		}),
 		)
 	}
-	command.CommandInfoMap = append(command.CommandInfoMap,
-		command.CreateCommand(command.CMD_INSTALL, false, views.GetSubMenu, nil, []*command.CommandInfo{
-			command.CreateCommand(command.OBJ_THIS, true, views.GetInstallView, nil, []*command.CommandInfo{
-				command.CreateCommand(command.CMD_EXECUTE, false, nil, executeInstallThisCommand, nil),
+	command.GetEngine().
+		Add(command.CreateCommand(command.CMD_INSTALL, command.CommandValueMenu, views.GetSubMenu, nil, []*command.CommandInfo{
+			command.CreateCommand(command.OBJ_THIS, command.CommandValueInput, views.GetInstallView, nil, []*command.CommandInfo{
+				command.CreateCommand(command.CMD_EXECUTE, command.CommandValueNone, nil, executeInstallThisCommand, nil),
 			}),
-		}),
-		command.CreateCommand(command.CMD_SHOW, false, views.GetSubMenu, nil, []*command.CommandInfo{
-			command.CreateCommand(command.CMD_VERSION, false, nil, nil, []*command.CommandInfo{
-				command.CreateCommand(command.CMD_EXECUTE, false, nil, executeVersionCommand, nil),
+		})).
+		Add(command.CreateCommand(command.CMD_SHOW, command.CommandValueMenu, views.GetSubMenu, nil, []*command.CommandInfo{
+			command.CreateCommand(command.CMD_VERSION, command.CommandValueNone, nil, nil, []*command.CommandInfo{
+				command.CreateCommand(command.CMD_EXECUTE, command.CommandValueNone, nil, executeVersionCommand, nil),
 			}),
-			command.CreateCommand(command.CMD_ABOUT, false, views.GetAbout, nil, nil),
-		}),
-		command.CreateCommand(command.CMD_EXIT, false, nil, command.TerminateApp, nil),
-	)
-	command.InitTemplate([]*command.CommandInfo{
-		command.CreateCommand(command.CMD_MENU, false, views.GetSubMenu, nil, command.CommandInfoMap), //[]*command.CommandInfo{
-	})
+			command.CreateCommand(command.CMD_ABOUT, command.CommandValueInput, views.GetAbout, nil, nil),
+		})).
+		Add(command.CreateCommand(command.CMD_EXIT, command.CommandValueNone, nil, command.TerminateApp, nil))
 
 	config.LoadConfig()
 	args := os.Args[1:]
 	command.ParseCommands(args)
-	//command.ExecuteCommand()
-	if (command.GetLastCommand().SubCommands == nil || command.GetLastCommand().SubCommands[0].Command == command.CMD_EXECUTE) &&
-		(!command.GetLastCommand().ValueNeeded || command.GetLastCommand().ValueNeeded && command.GetLastCommand().IsValue()) {
-		command.ExecuteCommand()
-	} else {
-		command.DisplayFromCommand(command.GetLastCommand())
-	}
+	command.ExecuteCommand()
 	return
 }
 
