@@ -106,9 +106,7 @@ func main() {
 			}),
 		})).
 		Add(command.CreateCommand(command.CMD_SHOW, command.CommandValueMenu, views.GetSubMenu, nil, []*command.CommandInfo{
-			command.CreateCommand(command.CMD_VERSION, command.CommandValueNone, nil, nil, []*command.CommandInfo{
-				command.CreateCommand(command.CMD_EXECUTE, command.CommandValueNone, nil, executeVersionCommand, nil),
-			}),
+			command.CreateCommand(command.CMD_VERSION, command.CommandValueNone, nil, executeVersionCommand, nil),
 			command.CreateCommand(command.CMD_ABOUT, command.CommandValueInput, views.GetAbout, nil, nil),
 		})).
 		Add(command.CreateCommand(command.CMD_EXIT, command.CommandValueNone, nil, command.TerminateApp, nil))
@@ -234,7 +232,7 @@ func executeImportFileCommand() {
 		fmt.Println("Error:", isError)
 		return
 	}
-	remotePath := hostFound.GetHostNameWithUser() + ":" + pathToFile
+	remotePath := hostFound.GetHostNameWithUserAndNoPort() + ":" + pathToFile
 	destinationDir := "/tmp/"
 	osCommandScp := append(hostFound.GetScpCommand(), remotePath, destinationDir)
 	common.Application.Stop()

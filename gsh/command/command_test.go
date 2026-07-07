@@ -40,9 +40,7 @@ func initTest(viewFunc CommandViewFunc, execFunc CommandExecFunc) {
 		}),
 		).
 		Add(CreateCommand(CMD_SHOW, CommandValueMenu, viewFunc, nil, []*CommandInfo{
-			CreateCommand(CMD_VERSION, CommandValueNone, nil, execFunc, []*CommandInfo{
-				//CreateCommand(CMD_EXECUTE, CommandValueNone, nil, execFunc, nil),
-			}),
+			CreateCommand(CMD_VERSION, CommandValueNone, nil, execFunc, nil),
 			CreateCommand(CMD_ABOUT, CommandValueInput, viewFunc, nil, nil),
 		})).
 		Add(CreateCommand(CMD_EXIT, CommandValueNone, nil, execFunc, nil))

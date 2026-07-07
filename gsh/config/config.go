@@ -10,9 +10,9 @@ import (
 	"strings"
 )
 
-const Version = "1.0.6"
+const Version = "1.0.7"
 const Author = "Oskar Hannesson"
-const BuiltOn = "2026.06.07"
+const BuiltOn = "2026.07.08"
 const ApplicationName = "gsh"
 const Description = "The mighty GO shell.\nThe one shell to rule them all or just a silly utility to find your way in the digital forest."
 
