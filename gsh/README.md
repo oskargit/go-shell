@@ -30,6 +30,9 @@ doo
     docker run -it --rm --name my-go-doo-host-container --hostname doohost --port 2222:22  my-go-doo-host:latest
 
 # TODO
+## 2026 Jul
+* Error printing command. Executing gsh command: gsh import from from myhost file /tmp/my_file.txt
+
 ## 2026 Jun
 * Command export group get error and freezes.
     Error: unexpected status: 404 Not Found
@@ -42,6 +45,6 @@ doo
 
 ## 2026 - May
 * Dynamic host group which list active docker and podman containers.
+* Executable for docker or podman in config file.
 * Flag host group as favorites.
 * Default host group.
-* Executable for docker or podman in config file.
