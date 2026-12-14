@@ -1,0 +1,14 @@
+{
+  "description": "Production servers",
+  "command": "",
+  "user": "",
+  "preCommand": "",
+  "hosts": [
+    {
+      "name": "localhost",
+      "description": "My first remote node",
+      "user": "johndoe"
+    }
+  ],
+  "scripts": []
+}

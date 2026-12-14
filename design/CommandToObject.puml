@@ -1,0 +1,32 @@
+' https://plantuml.com/ebnf
+@startebnf
+
+Goto-operations = (gsh),(goto), "host";
+
+Export-operations = (gsh), (export), (("file","host")|("sshkey","host")|("group"));
+
+Import-operations = (gsh), (import), (("host","file")|("group"));
+
+Edit-operations = (gsh), edit, ("group"|"runtime"|"location");
+'Edit-operations = (gsh), edit, ("group"|"runtime"|"location"|"credentials");
+
+Install-operations = (gsh), install, "this";
+
+Show-operations = (gsh), show, ("version"|"about");
+
+Version-operations = (gsh), version;
+
+About-operations = (gsh), about;
+
+'Delete-operations = (gsh), delete, ("group"|"host");
+
+'Run-operations = (gsh),(run),"host","runnable";
+'Run-operations = (gsh),(run),"host",(("install","location")|"startup"|"shutdown"|"reconfigure") ;
+
+' Comment. Not yet implemented
+'Kit-operations = (gsh),(kit),((install , "kit(artifactory RPM)") | reconfigure | startup | shutdown | (list , "kit(artifactory RPM)")) , on, "host";
+'Database-operations = (gsh),(backup | restore | list | describe) , "database"  ;
+'Repo-operations = (gsh),(upload | download | list | search | remove ), "file" , (to | from), ("artifactory");
+'Certificate-operations = (gsh),(certificate),(request | import | create | deploy | store | list ), "certificate"  ;
+
+@endyaml

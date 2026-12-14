@@ -1,0 +1,52 @@
+{
+  "hosts": [
+    {
+      "Id": 1,
+      "name": "node1",
+      "group": "Home",
+      "description": "Develop node 4b",
+      "user": "",
+      "sudoer": ""
+    },
+    {
+      "Id": 2,
+      "name": "node2",
+      "group": "Home",
+      "description": "Develop node",
+      "user": "",
+      "sudoer": ""
+    },
+    {
+      "Id": 3,
+      "name": "node4",
+      "group": "Home",
+      "description": "Develop nodec4c",
+      "user": "",
+      "sudoer": ""
+    },
+    {
+      "Id": 4,
+      "name": "node4",
+      "group": "Home",
+      "description": "Develop nodec4c",
+      "user": "",
+      "sudoer": ""
+    },
+    {
+      "Id": 5,
+      "name": "tux",
+      "group": "Home",
+      "description": "My laptop",
+      "user": "",
+      "sudoer": ""
+    },
+    {
+      "Id": 6,
+      "name": "uxi.local",
+      "group": "Int1",
+      "description": "Develop node",
+      "user": "oskar",
+      "sudoer": ""
+    }
+  ]
+}

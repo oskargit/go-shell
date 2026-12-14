@@ -1,0 +1,10 @@
+doo
+gsh
+target/
+.idea/
+*.iml
+*.class
+*.log
+*.tmp
+*.swp
+.ollamassist/

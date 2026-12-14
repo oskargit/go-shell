@@ -1,0 +1,14 @@
+' https://plantuml.com/ebnf
+@startebnf
+
+host-operations = (goo), "host", (goto | describe);
+
+file-operations = (goo), "file" , (copy | upload | download | list | search | remove ), ("host" | "artifactory");
+
+kit-operations = (goo), "kit" , (install | list), "host";
+
+certificate-operations = (goo), "certificate", (request | import | create | deploy | store | list )  ;
+
+database-operations = (goo), "database", (backup | restore | describe)  ;
+
+@endyaml
